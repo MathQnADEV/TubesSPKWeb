@@ -26,7 +26,7 @@ function reciprocalLabel(label: string): string {
 /**
  * Hitung AHP dari segitiga atas (pratinjau di browser, sama dengan AhpCalculator).
  */
-function previewAhp(
+export function previewAhp(
     labels: Record<string, string>,
     n: number,
     randomIndex: number,
@@ -269,10 +269,18 @@ export function AhpMatrixEditor({
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[10px] leading-relaxed text-slate-500">
-                    {isDirty
-                        ? 'Pratinjau: bobot dan CR di atas belum diterapkan ke peringkat.'
-                        : 'Bobot di atas sedang dipakai untuk menghitung peringkat.'}
+                <p
+                    className={`text-[10px] leading-relaxed ${
+                        isDirty && !consistent
+                            ? 'font-semibold text-rose-700'
+                            : 'text-slate-500'
+                    }`}
+                >
+                    {isDirty && !consistent
+                        ? 'CR > 0,1: penilaian tidak konsisten sehingga bobot ini tidak boleh dipakai (AHP Tahap 7–8). Ubah nilai perbandingan sampai CR ≤ 0,1, baru bisa diterapkan.'
+                        : isDirty
+                          ? 'Pratinjau: bobot dan CR di atas belum diterapkan ke peringkat.'
+                          : 'Bobot di atas sedang dipakai untuk menghitung peringkat.'}
                 </p>
                 <div className="flex flex-wrap gap-2">
                     {isDirty && (
@@ -300,7 +308,12 @@ export function AhpMatrixEditor({
                     <button
                         type="button"
                         onClick={onApply}
-                        disabled={!isDirty}
+                        disabled={!isDirty || !consistent}
+                        title={
+                            consistent
+                                ? undefined
+                                : 'Tidak bisa diterapkan: CR harus ≤ 0,1'
+                        }
                         className="cursor-pointer rounded-xl bg-blue-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         Terapkan & hitung ulang

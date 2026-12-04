@@ -2,7 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Calculator } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { AhpMatrixEditor } from '@/components/ahp-matrix-editor';
+import { AhpMatrixEditor, previewAhp } from '@/components/ahp-matrix-editor';
 import { RECALC_HEADERS } from '@/components/calculation-progress';
 import type { CalculationStep } from '@/components/calculation-stepper';
 import { CalculationStepper } from '@/components/calculation-stepper';
@@ -152,15 +152,63 @@ export default function SpkPerhitungan({
     pairwiseLabels,
     saatyScale,
     isDefaultPairwise,
+    rejectedPairwise,
 }: SpkPageProps) {
-    const [draftPairwise, setDraftPairwise] =
-        useState<Record<string, string>>(pairwiseLabels);
+    /* Matriks yang ditolak (CR > 0,1) dikembalikan ke editor untuk diperbaiki. */
+    const [draftPairwise, setDraftPairwise] = useState<Record<string, string>>(
+        rejectedPairwise?.labels ?? pairwiseLabels,
+    );
 
     useEffect(() => {
-        setDraftPairwise(pairwiseLabels);
-    }, [pairwiseLabels]);
+        setDraftPairwise(rejectedPairwise?.labels ?? pairwiseLabels);
+    }, [pairwiseLabels, rejectedPairwise]);
 
     const { criteria, ahp, topsis, alternatives } = result;
+    const draftDirty = Object.keys(draftPairwise).some(
+        (key) => draftPairwise[key] !== pairwiseLabels[key],
+    );
+    const draftCr = previewAhp(draftPairwise, criteria.length, ahp.ri).cr;
+    const draftConsistent = draftCr <= 0.1;
+
+    /*
+     * Sesuai AHP Tahap 7–8: bobot baru boleh dipakai (lanjut ke tahap
+     * berikutnya dan TOPSIS) hanya bila matriksnya konsisten dan sudah
+     * diterapkan.
+     */
+    const gate = !ahp.consistent
+        ? {
+              stepId: 'ahp-8',
+              backToId: 'ahp-3',
+              message: (
+                  <>
+                      CR = {fixed(ahp.cr)} &gt; 0,1 sehingga matriks
+                      perbandingan tidak konsisten dan bobot W belum boleh
+                      dipakai. TOPSIS tidak dilanjutkan; perbaiki penilaian di
+                      AHP Tahap 3 lalu hitung ulang.
+                  </>
+              ),
+          }
+        : draftDirty
+          ? {
+                stepId: 'ahp-3',
+                message: draftConsistent ? (
+                    <>
+                        Matriks sudah diubah (CR = {fixed(draftCr)}, konsisten)
+                        tetapi belum diterapkan. Klik{' '}
+                        <strong>Terapkan &amp; hitung ulang</strong> agar tahap
+                        4 dan seterusnya memakai bobot baru, atau batalkan
+                        perubahan.
+                    </>
+                ) : (
+                    <>
+                        CR = {fixed(draftCr)} &gt; 0,1: penilaian tidak
+                        konsisten, jadi tidak bisa lanjut ke tahap 4. Ubah nilai
+                        perbandingan sampai CR ≤ 0,1 (atau batalkan perubahan),
+                        lalu terapkan.
+                    </>
+                ),
+            }
+          : null;
     const codes = criteria.map((criterion) => criterion.code);
     const pairwiseQuery = isDefaultPairwise ? {} : { pw: pairwiseLabels };
     const ranked = [...alternatives].sort(
@@ -1249,8 +1297,20 @@ export default function SpkPerhitungan({
                         </div>
                     </header>
 
+                    {rejectedPairwise && (
+                        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-relaxed text-rose-800">
+                            <strong>Matriks perbandingan ditolak.</strong> CR ={' '}
+                            {fixed(rejectedPairwise.cr)} &gt; 0,1 (tidak
+                            konsisten), sehingga bobotnya tidak dipakai dan
+                            peringkat tetap memakai bobot bawaan. Penilaian yang
+                            ditolak sudah dimuat di AHP Tahap 3 untuk
+                            diperbaiki.
+                        </div>
+                    )}
+
                     <CalculationStepper
                         steps={steps}
+                        gate={gate}
                         interlude={
                             <>
                                 <strong>Dari AHP ke TOPSIS.</strong> AHP tahap

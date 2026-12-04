@@ -86,11 +86,24 @@ test('dashboard dan halaman perhitungan dapat dibuka', function () {
 });
 
 test('perbandingan berpasangan dapat diubah lewat query string', function () {
-    $this->get(route('spk.dashboard', ['pw' => ['1-2' => '1/3']]))
+    $this->get(route('spk.dashboard', ['pw' => ['1-2' => '5']]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('isDefaultPairwise', false)
-            ->where('pairwiseLabels.1-2', '1/3'));
+            ->where('pairwiseLabels.1-2', '5')
+            ->where('result.ahp.consistent', true)
+            ->where('rejectedPairwise', null));
+});
+
+test('perbandingan berpasangan yang tidak konsisten ditolak dan bobot bawaan dipakai', function () {
+    $this->get(route('spk.calculation', ['pw' => ['2-5' => '1/9']]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('isDefaultPairwise', true)
+            ->where('pairwiseLabels.2-5', '1')
+            ->where('result.ahp.consistent', true)
+            ->where('rejectedPairwise.labels.2-5', '1/9')
+            ->where('rejectedPairwise.cr', fn (float $cr) => $cr > 0.1));
 });
 
 test('reset mengembalikan data bawaan', function () {

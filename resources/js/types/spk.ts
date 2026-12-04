@@ -105,6 +105,8 @@ export type SpkPageProps = {
     pairwiseLabels: Record<string, string>;
     saatyScale: string[];
     isDefaultPairwise: boolean;
+    /** Matriks kiriman yang ditolak karena CR > 0,1 (bobot bawaan dipakai). */
+    rejectedPairwise: { labels: Record<string, string>; cr: number } | null;
 };
 
 export type LandingProps = {

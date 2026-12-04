@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\FloodEvent;
+use App\Services\Spk\AhpCalculator;
 use App\Services\Spk\DataEntryPeriod;
 use App\Services\Spk\DecisionMatrixBuilder;
 use App\Services\Spk\FloodEventCsvImporter;
@@ -167,7 +168,23 @@ class SpkController extends Controller
             $year = $defaultYear;
         }
 
-        [$pairwise, $pairwiseLabels] = $this->resolvePairwise($request);
+        [$pairwise, $pairwiseLabels] = $this->resolvePairwise($request->query('pw'));
+        $rejectedPairwise = null;
+
+        /*
+         * AHP Tahap 7–8: bobot hanya boleh dipakai bila CR ≤ 0,1. Matriks yang
+         * tidak konsisten ditolak (peringkat tetap memakai bobot bawaan) dan
+         * dikembalikan ke editor agar penilaiannya diperbaiki.
+         */
+        if ($pairwise !== null) {
+            $calculator = AhpCalculator::fromConfig();
+            $check = $calculator->calculate($calculator->buildMatrix($pairwise, count(config('spk.criteria'))));
+
+            if (! $check['consistent']) {
+                $rejectedPairwise = ['labels' => $pairwiseLabels, 'cr' => $check['cr']];
+                [$pairwise, $pairwiseLabels] = $this->resolvePairwise(null);
+            }
+        }
 
         return [
             'years' => $years,
@@ -175,6 +192,7 @@ class SpkController extends Controller
             'pairwiseLabels' => $pairwiseLabels,
             'saatyScale' => self::SAATY_SCALE,
             'isDefaultPairwise' => $pairwise === null,
+            'rejectedPairwise' => $rejectedPairwise,
         ];
     }
 
@@ -249,11 +267,10 @@ class SpkController extends Controller
      *
      * @return array{0: array<string, float>|null, 1: array<string, string>}
      */
-    private function resolvePairwise(Request $request): array
+    private function resolvePairwise(mixed $input): array
     {
         /** @var array<string, float|int> $defaults */
         $defaults = config('spk.pairwise');
-        $input = $request->query('pw');
 
         $labels = [];
         $values = [];

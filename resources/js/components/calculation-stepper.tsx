@@ -46,10 +46,16 @@ const METHOD_STYLES = {
 export function CalculationStepper({
     steps,
     interlude,
+    gate,
 }: {
     steps: CalculationStep[];
     /** Catatan di antara dua metode, ditampilkan sebelum tahap TOPSIS pertama. */
     interlude?: ReactNode;
+    /**
+     * Penghenti: bila diisi, tahap setelah `stepId` terkunci (mis. CR > 0,1)
+     * dan pengguna diarahkan kembali ke `backToId`.
+     */
+    gate?: { stepId: string; backToId?: string; message: ReactNode } | null;
 }) {
     const [mode, setMode] = useState<StepperMode>('step');
     const [current, setCurrent] = useState(0);
@@ -57,8 +63,13 @@ export function CalculationStepper({
     const cardRefs = useRef<(HTMLElement | null)[]>([]);
     const pendingScroll = useRef<number | null>(null);
 
-    const reached = mode === 'all' ? steps.length - 1 : current;
-    const finished = mode === 'all' || current === steps.length - 1;
+    const gateIndex = gate
+        ? steps.findIndex((step) => step.id === gate.stepId)
+        : -1;
+    const lastAllowed = gateIndex >= 0 ? gateIndex : steps.length - 1;
+    const active = Math.min(current, lastAllowed);
+    const reached = mode === 'all' ? lastAllowed : active;
+    const finished = active === steps.length - 1;
 
     useEffect(() => {
         if (pendingScroll.current === null) {
@@ -71,7 +82,7 @@ export function CalculationStepper({
     }, [current, mode]);
 
     const goTo = (index: number) => {
-        const next = Math.max(0, Math.min(index, steps.length - 1));
+        const next = Math.max(0, Math.min(index, lastAllowed));
         setMode('step');
         setCurrent(next);
         setOpened(new Set([next]));
@@ -80,7 +91,13 @@ export function CalculationStepper({
 
     const showAll = () => {
         setMode('all');
-        setOpened(new Set(steps.map((_, index) => index)));
+        setOpened(
+            new Set(
+                steps
+                    .map((_, index) => index)
+                    .filter((index) => index <= lastAllowed),
+            ),
+        );
     };
 
     const restart = () => {
@@ -115,14 +132,14 @@ export function CalculationStepper({
                         <span className="font-extrabold text-slate-900">
                             {mode === 'all'
                                 ? 'Semua tahap ditampilkan'
-                                : `Tahap ${current + 1} dari ${steps.length}`}
+                                : `Tahap ${active + 1} dari ${steps.length}`}
                         </span>
                         <span className="font-bold text-blue-600 tabular-nums">
                             {progress}%
                         </span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                        {mode === 'all' || current > 0 ? (
+                        {mode === 'all' || active > 0 ? (
                             <button
                                 type="button"
                                 onClick={restart}
@@ -168,9 +185,7 @@ export function CalculationStepper({
                                     <button
                                         key={step.id}
                                         type="button"
-                                        disabled={
-                                            mode === 'step' && index > current
-                                        }
+                                        disabled={index > reached}
                                         onClick={() => {
                                             if (mode === 'all') {
                                                 setOpened((previous) =>
@@ -190,7 +205,7 @@ export function CalculationStepper({
                                         }}
                                         title={`${step.method} Tahap ${step.number}: ${step.title}`}
                                         className={`flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums transition disabled:cursor-not-allowed ${
-                                            mode === 'step' && index === current
+                                            mode === 'step' && index === active
                                                 ? 'bg-blue-600 text-white'
                                                 : index <= reached
                                                   ? step.skipped
@@ -223,7 +238,7 @@ export function CalculationStepper({
                         state={
                             index > reached
                                 ? 'locked'
-                                : mode === 'step' && index === current
+                                : mode === 'step' && index === active
                                   ? 'current'
                                   : 'done'
                         }
@@ -231,12 +246,55 @@ export function CalculationStepper({
                         revealOrder={mode === 'all' ? index : 0}
                         onToggle={() => toggle(index)}
                         footer={
-                            mode === 'step' && index === current ? (
+                            gate && index === gateIndex ? (
+                                <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-3">
+                                    <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] leading-relaxed text-rose-800">
+                                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                        <div>{gate.message}</div>
+                                    </div>
+                                    {gate.backToId && (
+                                        <div className="flex justify-end">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    goTo(
+                                                        steps.findIndex(
+                                                            (item) =>
+                                                                item.id ===
+                                                                gate.backToId,
+                                                        ),
+                                                    )
+                                                }
+                                                className="flex cursor-pointer items-center gap-1 rounded-xl bg-rose-600 px-3.5 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700"
+                                            >
+                                                <ChevronLeft className="h-3.5 w-3.5" />
+                                                Kembali ke{' '}
+                                                {
+                                                    steps.find(
+                                                        (item) =>
+                                                            item.id ===
+                                                            gate.backToId,
+                                                    )?.method
+                                                }{' '}
+                                                Tahap{' '}
+                                                {
+                                                    steps.find(
+                                                        (item) =>
+                                                            item.id ===
+                                                            gate.backToId,
+                                                    )?.number
+                                                }{' '}
+                                                &amp; hitung ulang
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : mode === 'step' && index === active ? (
                                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                                     <button
                                         type="button"
-                                        onClick={() => goTo(current - 1)}
-                                        disabled={current === 0}
+                                        onClick={() => goTo(active - 1)}
+                                        disabled={active === 0}
                                         className="flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                                     >
                                         <ChevronLeft className="h-3.5 w-3.5" />
@@ -250,12 +308,12 @@ export function CalculationStepper({
                                     ) : (
                                         <button
                                             type="button"
-                                            onClick={() => goTo(current + 1)}
+                                            onClick={() => goTo(active + 1)}
                                             className="flex cursor-pointer items-center gap-1 rounded-xl bg-blue-600 px-3.5 py-1.5 text-[11px] font-bold text-white hover:bg-blue-700"
                                         >
                                             Selanjutnya:{' '}
-                                            {steps[current + 1].method} Tahap{' '}
-                                            {steps[current + 1].number}
+                                            {steps[active + 1].method} Tahap{' '}
+                                            {steps[active + 1].number}
                                             <ChevronRight className="h-3.5 w-3.5" />
                                         </button>
                                     )}
