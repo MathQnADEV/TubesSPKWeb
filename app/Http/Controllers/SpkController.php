@@ -28,6 +28,65 @@ class SpkController extends Controller
     ) {}
 
     /**
+     * Halaman pembuka: penjelasan proyek, metode, sumber data, dan ringkasan hasil.
+     */
+    public function landing(): Response
+    {
+        $years = $this->matrixBuilder->availableYears();
+        $year = in_array((int) config('spk.default_year'), $years, true)
+            ? (int) config('spk.default_year')
+            : ($years[0] ?? (int) config('spk.default_year'));
+        $result = $this->analysis->run($year);
+
+        $alternatives = $result['alternatives'];
+        usort($alternatives, fn (array $a, array $b) => $a['rank'] <=> $b['rank'] ?: strcmp($a['name'], $b['name']));
+
+        $ranking = array_map(fn (array $alternative) => [
+            'name' => $alternative['name'],
+            'rank' => $alternative['rank'],
+            'preference' => $alternative['preference'],
+            'category' => $alternative['category'],
+        ], array_slice($alternatives, 0, 3));
+
+        /** @var list<array{code: string, name: string}> $criteria */
+        $criteria = $result['criteria'];
+
+        $nextYear = $year + 1;
+        $nextYearEvents = FloodEvent::query()->where('tahun', $nextYear)->count();
+        $validation = $nextYearEvents === 0 ? null : [
+            'year' => $nextYear,
+            'events' => $nextYearEvents,
+            'top_events' => FloodEvent::query()
+                ->where('tahun', $nextYear)
+                ->whereIn('kabupaten', array_column($ranking, 'name'))
+                ->count(),
+        ];
+
+        return Inertia::render('spk/landing', [
+            'stats' => [
+                'events' => FloodEvent::query()->count(),
+                'regions' => FloodEvent::query()->distinct()->count('kabupaten'),
+                'flooded_houses' => (int) FloodEvent::query()->sum('rumah_terendam'),
+                'first_year' => $years === [] ? null : min($years),
+                'last_year' => $years === [] ? null : max($years),
+            ],
+            'analysis' => [
+                'year' => $year,
+                'alternatives' => count($result['alternatives']),
+                'cr' => $result['ahp']['cr'],
+                'consistent' => $result['ahp']['consistent'],
+                'weights' => array_map(
+                    fn (array $criterion, float $weight) => ['code' => $criterion['code'], 'name' => $criterion['name'], 'weight' => $weight],
+                    $criteria,
+                    $result['ahp']['weights'],
+                ),
+                'top' => $ranking,
+                'validation' => $validation,
+            ],
+        ]);
+    }
+
+    /**
      * Dashboard utama: peta + perankingan prioritas mitigasi.
      */
     public function index(Request $request): Response

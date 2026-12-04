@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { CalculationProgress } from '@/components/calculation-progress';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -29,6 +30,7 @@ void createInertiaApp({
             <TooltipProvider delayDuration={0}>
                 {app}
                 <Toaster />
+                <CalculationProgress />
             </TooltipProvider>
         );
     },

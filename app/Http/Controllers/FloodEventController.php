@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\FloodEventBatchRequest;
 use App\Http\Requests\FloodEventRequest;
 use App\Models\FloodEvent;
 use App\Services\Spk\DataEntryPeriod;
@@ -12,7 +13,9 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use InvalidArgumentException;
@@ -32,6 +35,36 @@ class FloodEventController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => "Kejadian banjir {$event->kabupaten} ({$event->tanggal_kejadian?->format('d/m/Y')}) berhasil ditambahkan."]);
 
         return to_route('spk.data', ['tahun' => $event->tahun]);
+    }
+
+    /**
+     * Simpan beberapa kejadian sekaligus dari modal input manual.
+     */
+    public function storeMany(FloodEventBatchRequest $request): RedirectResponse
+    {
+        $rows = $request->eventsAttributes();
+
+        DB::transaction(function () use ($rows) {
+            foreach ($rows as $row) {
+                FloodEvent::query()->create($row);
+            }
+        });
+
+        $count = count($rows);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "{$count} kejadian banjir berhasil ditambahkan."]);
+
+        return to_route('spk.data', ['tahun' => $rows[0]['tahun']]);
+    }
+
+    /**
+     * Unduh template CSV dengan kolom terkunci.
+     */
+    public function template(FloodEventCsvImporter $importer): Response
+    {
+        return response($importer->templateCsv(), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template_kejadian_banjir_sulsel.csv"',
+        ]);
     }
 
     public function update(FloodEventRequest $request, FloodEvent $floodEvent): RedirectResponse
@@ -86,6 +119,9 @@ class FloodEventController extends Controller
         }
         if ($summary['future'] > 0) {
             $notes[] = "{$summary['future']} baris bertanggal di masa depan dilewati";
+        }
+        if ($summary['invalid'] > 0) {
+            $notes[] = "{$summary['invalid']} baris tidak valid dilewati (".implode('; ', $summary['invalid_examples']).')';
         }
         $suffix = $notes === [] ? '' : ' '.ucfirst(implode('; ', $notes)).'.';
 

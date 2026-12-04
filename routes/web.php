@@ -4,8 +4,11 @@ use App\Http\Controllers\FloodEventController;
 use App\Http\Controllers\SpkController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [SpkController::class, 'index'])->name('home');
+Route::get('/', [SpkController::class, 'landing'])->name('home');
+Route::get('prioritas', [SpkController::class, 'index'])->name('spk.dashboard');
 Route::get('data', [SpkController::class, 'data'])->name('spk.data');
+Route::get('data/template', [FloodEventController::class, 'template'])->name('spk.template');
+Route::post('data/kejadian/banyak', [FloodEventController::class, 'storeMany'])->name('spk.events.store-many');
 Route::get('perhitungan', [SpkController::class, 'calculation'])->name('spk.calculation');
 Route::post('data/import', [FloodEventController::class, 'import'])->name('spk.import');
 Route::post('data/reset', [SpkController::class, 'reset'])->name('spk.reset');

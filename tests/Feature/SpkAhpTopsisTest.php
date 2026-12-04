@@ -71,7 +71,7 @@ test('nilai preferensi dan peringkat TOPSIS sama dengan sheet Hasil', function (
 });
 
 test('dashboard dan halaman perhitungan dapat dibuka', function () {
-    $this->get(route('home'))
+    $this->get(route('spk.dashboard'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('spk/index')
@@ -86,7 +86,7 @@ test('dashboard dan halaman perhitungan dapat dibuka', function () {
 });
 
 test('perbandingan berpasangan dapat diubah lewat query string', function () {
-    $this->get(route('home', ['pw' => ['1-2' => '1/3']]))
+    $this->get(route('spk.dashboard', ['pw' => ['1-2' => '1/3']]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('isDefaultPairwise', false)
@@ -115,4 +115,17 @@ test('penyebab kejadian dari DIBI BNPB diringkas per daerah', function () {
     expect($withCauses)->not->toBeEmpty()
         ->and(FloodEvent::query()->where('penyebab', 'like', '●%')->count())->toBe(0)
         ->and($withCauses->first()['causes'][0])->toHaveKeys(['text', 'count']);
+});
+
+test('halaman pembuka menampilkan ringkasan proyek dari data', function () {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('spk/landing')
+            ->where('stats.events', 349)
+            ->where('analysis.year', 2025)
+            ->where('analysis.alternatives', 16)
+            ->where('analysis.top.0.name', 'Kabupaten Luwu')
+            ->has('analysis.weights', 5)
+            ->where('analysis.validation', ['year' => 2026, 'events' => 15, 'top_events' => 7]));
 });

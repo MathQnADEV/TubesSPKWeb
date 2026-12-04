@@ -162,3 +162,60 @@ test('halaman input data mengirim status periode input dan kejadian tahun terpil
     $this->get(route('spk.data', ['tahun' => 2025]))
         ->assertInertia(fn (Assert $page) => $page->where('dataEntry.yearEditable', false));
 });
+
+test('template CSV berisi header terkunci yang sama dengan dataset', function () {
+    $response = $this->get(route('spk.template'))->assertOk();
+
+    expect($response->headers->get('content-disposition'))->toContain('template_kejadian_banjir_sulsel.csv')
+        ->and(trim(substr($response->getContent(), 3)))->toBe(implode(',', FloodEventCsvImporter::TEMPLATE_HEADERS))
+        ->and(strtok((string) file_get_contents(config('spk.default_csv')), "\r\n"))->toBe(implode(',', FloodEventCsvImporter::TEMPLATE_HEADERS));
+});
+
+test('CSV dengan kolom berbeda dari template ditolak', function () {
+    $file = UploadedFile::fake()->createWithContent('ubah.csv', "Tanggal Kejadian,Tahun,Kabupaten,Rumah Terendam,Kriteria Baru\n11/1/2026,2026,Kota Makassar,10,5\n");
+
+    $this->post(route('spk.import'), ['file' => $file])
+        ->assertSessionHasErrors(['file' => 'Kolom CSV harus sama dengan template (kolom hilang: Kode Identitas Bencana, Kejadian, Provinsi, Lokasi, Penyebab, Meninggal, Hilang, Terluka, Rumah Rusak, Fasum Rusak, Curah_Hujan_mm, Jumlah_Penduduk_2025_Ribu_Jiwa; kolom tidak dikenal: Kriteria Baru). Unduh template CSV lalu isi tanpa mengubah header.']);
+
+    expect(FloodEvent::count())->toBe(349);
+});
+
+test('baris CSV di luar Sulawesi Selatan atau bukan banjir dilewati', function () {
+    $file = csvUpload(implode("\n", [
+        ',11/2/2026,2026,BANJIR,Kota Makassar,Sulawesi Selatan,Kec. Tallo,,,,,0,40,0,12,',
+        ',11/3/2026,2026,BANJIR,Kota Bandung,Jawa Barat,Uji,,,,,0,40,0,12,',
+        ',11/4/2026,2026,TANAH LONGSOR,Kabupaten Gowa,Sulawesi Selatan,Uji,,,,,0,40,0,12,',
+    ]));
+
+    $this->post(route('spk.import'), ['file' => $file])->assertSessionHasNoErrors();
+
+    expect(FloodEvent::count())->toBe(350)
+        ->and(FloodEvent::query()->where('lokasi', 'Uji')->count())->toBe(0);
+});
+
+test('CSV dengan pemisah titik koma dari Excel tetap terbaca', function () {
+    $header = implode(';', FloodEventCsvImporter::TEMPLATE_HEADERS);
+    $file = UploadedFile::fake()->createWithContent('excel.csv', $header."\n;11/2/2026;2026;BANJIR;Kabupaten Wajo;Sulawesi Selatan;Kec. Tempe;;;;;0;80;1;15,5;\n");
+
+    $this->post(route('spk.import'), ['file' => $file])->assertSessionHasNoErrors();
+
+    $event = FloodEvent::query()->where('lokasi', 'Kec. Tempe')->sole();
+    expect($event->curah_hujan_mm)->toBe(15.5)
+        ->and($event->jumlah_penduduk_ribu)->toBe(391.5);
+});
+
+test('input manual banyak baris tersimpan sekaligus dan divalidasi per baris', function () {
+    $this->post(route('spk.events.store-many'), ['rows' => [
+        floodEventInput(),
+        floodEventInput(['kabupaten' => 'Kota Makassar', 'lokasi' => 'Kec. Tallo']),
+    ]])->assertSessionHasNoErrors()->assertRedirect(route('spk.data', ['tahun' => 2026]));
+
+    expect(FloodEvent::count())->toBe(351);
+
+    $this->post(route('spk.events.store-many'), ['rows' => [
+        floodEventInput(),
+        floodEventInput(['tanggal_kejadian' => '2025-05-01']),
+    ]])->assertSessionHasErrors('rows.1.tanggal_kejadian');
+
+    expect(FloodEvent::count())->toBe(351);
+});

@@ -106,3 +106,27 @@ export type SpkPageProps = {
     saatyScale: string[];
     isDefaultPairwise: boolean;
 };
+
+export type LandingProps = {
+    stats: {
+        events: number;
+        regions: number;
+        flooded_houses: number;
+        first_year: number | null;
+        last_year: number | null;
+    };
+    analysis: {
+        year: number;
+        alternatives: number;
+        cr: number;
+        consistent: boolean;
+        weights: { code: string; name: string; weight: number }[];
+        top: {
+            name: string;
+            rank: number;
+            preference: number;
+            category: Category;
+        }[];
+        validation: { year: number; events: number; top_events: number } | null;
+    };
+};

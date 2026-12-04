@@ -97,3 +97,33 @@ export function criterionValue(
 
     return formatNumber(value);
 }
+
+/**
+ * Sumber data terbuka yang dipakai sistem (lihat Tabel 1 artikel).
+ */
+export const DATA_SOURCES = [
+    {
+        name: 'DIBI BNPB',
+        fullName: 'Data dan Informasi Bencana Indonesia, BNPB',
+        url: 'https://dibi.bnpb.go.id',
+        criteria: ['C1', 'C2', 'C3'],
+        description:
+            'Catatan resmi setiap kejadian banjir: tanggal, kabupaten/kota, lokasi, penyebab, korban, rumah terendam, dan fasilitas umum rusak.',
+    },
+    {
+        name: 'NASA POWER',
+        fullName: 'NASA Prediction Of Worldwide Energy Resources',
+        url: 'https://power.larc.nasa.gov',
+        criteria: ['C4'],
+        description:
+            'Curah hujan harian terkoreksi (PRECTOTCORR, mm/hari) dari satelit, diambil pada tanggal kejadian di titik pusat kabupaten/kota.',
+    },
+    {
+        name: 'BPS',
+        fullName: 'Badan Pusat Statistik Provinsi Sulawesi Selatan',
+        url: 'https://sulsel.bps.go.id',
+        criteria: ['C5'],
+        description:
+            'Jumlah penduduk tiap kabupaten/kota tahun 2025 (ribu jiwa), dipakai sebagai ukuran keterpaparan.',
+    },
+] as const;

@@ -1,25 +1,59 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Calculator, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, Calculator } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
+import { AhpMatrixEditor } from '@/components/ahp-matrix-editor';
+import {
+    RECALC_HEADERS,
+    useStaggeredReveal,
+} from '@/components/calculation-progress';
+import { SiteNav } from '@/components/site-nav';
 import { CATEGORY_STYLES, fixed, formatNumber } from '@/lib/spk';
-import { home } from '@/routes';
-import { calculation } from '@/routes/spk';
+import { calculation, dashboard as priorityDashboard } from '@/routes/spk';
 import type { SpkPageProps } from '@/types/spk';
 
 function Section({
     step,
     title,
     description,
+    order = 0,
     children,
 }: {
     step: string;
     title: string;
     description?: ReactNode;
+    order?: number;
     children: ReactNode;
 }) {
+    const visible = useStaggeredReveal(order);
+
+    if (!visible) {
+        return (
+            <section
+                className="ios-glass-card p-5"
+                aria-busy="true"
+                aria-label={`Menghitung ${title}`}
+            >
+                <div className="flex items-center gap-2 text-[11px] font-bold tracking-wider text-[#facc15] uppercase">
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#facc15]/25 border-t-[#facc15]" />
+                    {step} • menghitung…
+                </div>
+                <div className="mt-2 h-4 w-2/3 animate-pulse rounded-lg bg-white/[0.08]" />
+                <div className="mt-4 space-y-2">
+                    {[0, 1, 2, 3].map((line) => (
+                        <div
+                            key={line}
+                            className="h-6 animate-pulse rounded-lg bg-white/[0.05]"
+                            style={{ animationDelay: `${line * 120}ms` }}
+                        />
+                    ))}
+                </div>
+            </section>
+        );
+    }
+
     return (
-        <section className="ios-glass-card p-5">
+        <section className="ios-glass-card spk-fade-in p-5">
             <div className="mb-3">
                 <span className="text-[11px] font-bold tracking-wider text-[#facc15] uppercase">
                     {step}
@@ -57,7 +91,7 @@ export default function SpkPerhitungan({
         router.get(
             calculation.url(),
             { tahun: result.year, ...(pw ? { pw } : {}) } as never,
-            { preserveScroll: true },
+            { preserveScroll: true, headers: RECALC_HEADERS },
         );
 
     const { criteria, ahp, topsis, alternatives } = result;
@@ -71,7 +105,7 @@ export default function SpkPerhitungan({
         router.get(
             calculation.url(),
             { tahun: year, ...pairwiseQuery } as never,
-            { preserveScroll: true },
+            { preserveScroll: true, headers: RECALC_HEADERS },
         );
 
     const criteriaHeader = (first: string) => (
@@ -109,6 +143,8 @@ export default function SpkPerhitungan({
             </Head>
 
             <div className="spk-root relative min-h-screen">
+                <SiteNav active="calculation" />
+
                 <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
                     <div className="absolute -top-24 -left-20 h-80 w-80 rounded-full bg-sky-500/20 blur-[95px]" />
                     <div className="absolute top-1/3 right-[-60px] h-72 w-72 rounded-full bg-indigo-500/20 blur-[90px]" />
@@ -119,14 +155,14 @@ export default function SpkPerhitungan({
                     <header className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                             <Link
-                                href={home.url({
+                                href={priorityDashboard.url({
                                     query: {
                                         tahun: result.year,
                                         ...pairwiseQuery,
                                     },
                                 })}
                                 className="ios-floating-glass flex h-10 w-10 items-center justify-center rounded-2xl text-[#facc15]"
-                                title="Kembali ke dashboard"
+                                title="Kembali ke peta prioritas"
                             >
                                 <ArrowLeft className="h-5 w-5" />
                             </Link>
@@ -162,6 +198,7 @@ export default function SpkPerhitungan({
 
                     {/* 1. MATRIKS KEPUTUSAN */}
                     <Section
+                        order={0}
                         step="Tahap 1–2"
                         title="Kriteria dan Matriks Keputusan"
                         description={
@@ -236,153 +273,31 @@ export default function SpkPerhitungan({
 
                     {/* 2. AHP */}
                     <Section
+                        order={1}
                         step="Tahap 3"
                         title="Matriks Perbandingan Berpasangan (AHP)"
-                        description="Skala Saaty: 1 = sama penting, 3 = sedikit lebih penting, 5 = lebih penting, 7 = sangat lebih penting. Urutan: C1 > C2 = C5 > C4 > C3. Ubah nilai di bawah untuk menghitung ulang bobot dan peringkat."
+                        description="Skala Saaty: 1 = sama penting, 3 = sedikit lebih penting, 5 = lebih penting, 7 = sangat lebih penting (pecahan = sebaliknya). Pilih nilai di sel segitiga atas; diagonal dan segitiga bawah terisi otomatis. Urutan bawaan: C1 > C2 = C5 > C4 > C3."
                     >
-                        {/* Pengaturan bobot AHP */}
-                        <div className="mb-4 space-y-3 rounded-2xl border border-[#facc15]/25 bg-[#facc15]/[0.04] p-3.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                                <span className="flex items-center gap-1.5 font-semibold text-slate-200">
-                                    <SlidersHorizontal className="h-3.5 w-3.5 text-[#facc15]" />
-                                    Atur perbandingan berpasangan (segitiga
-                                    atas)
-                                    {!isDefaultPairwise && (
-                                        <span className="rounded-full border border-[#facc15]/40 bg-[#facc15]/15 px-2 py-0.5 text-[10px] font-bold text-[#facc15]">
-                                            Bobot kustom
-                                        </span>
-                                    )}
-                                </span>
-                                <span
-                                    className={`font-bold ${ahp.consistent ? 'text-emerald-400' : 'text-rose-400'}`}
-                                >
-                                    CR = {fixed(ahp.cr)}{' '}
-                                    {ahp.consistent
-                                        ? '(Konsisten)'
-                                        : '(Tidak konsisten, CR > 0,1)'}
-                                </span>
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-2 text-[11px] min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-                                {Object.keys(draftPairwise).map((key) => {
-                                    const [i, j] = key.split('-').map(Number);
-
-                                    return (
-                                        <label
-                                            key={key}
-                                            className="ios-metric-tile flex items-center justify-between gap-2 p-2.5"
-                                        >
-                                            <span className="whitespace-nowrap text-slate-300">
-                                                <strong className="text-white">
-                                                    C{i}
-                                                </strong>{' '}
-                                                vs{' '}
-                                                <strong className="text-white">
-                                                    C{j}
-                                                </strong>
-                                            </span>
-                                            <select
-                                                value={draftPairwise[key]}
-                                                onChange={(event) =>
-                                                    setDraftPairwise(
-                                                        (current) => ({
-                                                            ...current,
-                                                            [key]: event.target
-                                                                .value,
-                                                        }),
-                                                    )
-                                                }
-                                                className="rounded-lg border border-white/15 bg-white/[0.06] px-2 py-1 text-base font-bold text-[#facc15] focus:outline-none sm:text-[11px]"
-                                            >
-                                                {saatyScale.map((value) => (
-                                                    <option
-                                                        key={value}
-                                                        value={value}
-                                                    >
-                                                        {value}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </label>
-                                    );
-                                })}
-                            </div>
-
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap gap-1.5 text-[10px]">
-                                    {criteria.map((criterion, index) => (
-                                        <span
-                                            key={criterion.code}
-                                            className="ios-metric-tile px-2 py-1"
-                                            title={criterion.name}
-                                        >
-                                            <span className="text-slate-400">
-                                                W{index + 1}
-                                            </span>{' '}
-                                            <strong className="text-white">
-                                                {fixed(ahp.weights[index])}
-                                            </strong>
-                                        </span>
-                                    ))}
-                                </div>
-                                <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => applyPairwise(null)}
-                                        className="cursor-pointer rounded-xl border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/[0.14]"
-                                    >
-                                        Bobot bawaan (Excel)
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            applyPairwise(draftPairwise)
-                                        }
-                                        className="cursor-pointer rounded-xl bg-[#facc15] px-3 py-1.5 text-[11px] font-bold text-[#090f1d] hover:bg-yellow-300"
-                                    >
-                                        Terapkan & hitung ulang
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <table className="spk-table">
-                            <thead>
-                                <tr>
-                                    <th />
-                                    {codes.map((code) => (
-                                        <th key={code} className="num">
-                                            {code}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {ahp.matrix.map((row, i) => (
-                                    <tr key={codes[i]}>
-                                        <th>{codes[i]}</th>
-                                        {row.map((value, j) => (
-                                            <td key={j} className="num">
-                                                {fixed(value)}
-                                            </td>
-                                        ))}
-                                    </tr>
-                                ))}
-                            </tbody>
-                            <tfoot>
-                                <tr>
-                                    <td>Jumlah kolom</td>
-                                    {ahp.column_sums.map((value, j) => (
-                                        <td key={j} className="num">
-                                            {fixed(value)}
-                                        </td>
-                                    ))}
-                                </tr>
-                            </tfoot>
-                        </table>
+                        <AhpMatrixEditor
+                            criteria={criteria}
+                            draft={draftPairwise}
+                            applied={pairwiseLabels}
+                            saatyScale={saatyScale}
+                            randomIndex={ahp.ri}
+                            isDefault={isDefaultPairwise}
+                            onChange={(key, value) =>
+                                setDraftPairwise((current) => ({
+                                    ...current,
+                                    [key]: value,
+                                }))
+                            }
+                            onApply={() => applyPairwise(draftPairwise)}
+                            onReset={() => applyPairwise(null)}
+                        />
                     </Section>
 
                     <Section
+                        order={2}
                         step="Tahap 4–5"
                         title="Normalisasi Matriks dan Bobot Kriteria"
                         description="Setiap sel dibagi jumlah kolomnya; bobot W adalah rata-rata tiap baris."
@@ -422,6 +337,7 @@ export default function SpkPerhitungan({
                     </Section>
 
                     <Section
+                        order={3}
                         step="Tahap 6–7"
                         title="Uji Konsistensi"
                         description="t = rata-rata (A·wᵀ)/w, CI = (t − n)/(n − 1), CR = CI/RI. Penilaian konsisten jika CR ≤ 0,1."
@@ -491,6 +407,7 @@ export default function SpkPerhitungan({
 
                     {/* 3. TOPSIS */}
                     <Section
+                        order={4}
                         step="Tahap 8"
                         title="Matriks Ternormalisasi R (TOPSIS)"
                         description="rᵢⱼ = xᵢⱼ / √(Σ xᵢⱼ²). Baris pembagi menunjukkan √(Σ xᵢⱼ²) tiap kriteria."
@@ -517,6 +434,7 @@ export default function SpkPerhitungan({
                     </Section>
 
                     <Section
+                        order={5}
                         step="Tahap 9–10"
                         title="Matriks Terbobot Y dan Solusi Ideal"
                         description="yᵢⱼ = wⱼ · rᵢⱼ. Untuk kriteria benefit, A+ = nilai maksimum dan A− = nilai minimum."
@@ -561,6 +479,7 @@ export default function SpkPerhitungan({
                     </Section>
 
                     <Section
+                        order={6}
                         step="Tahap 11–13"
                         title="Jarak Solusi Ideal, Nilai Preferensi, dan Peringkat"
                         description={

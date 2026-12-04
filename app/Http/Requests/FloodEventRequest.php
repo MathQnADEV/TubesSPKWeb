@@ -25,6 +25,24 @@ class FloodEventRequest extends FormRequest
      */
     public function rules(): array
     {
+        return self::eventRules();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return self::eventMessages();
+    }
+
+    /**
+     * Aturan satu kejadian. Kolom yang boleh diisi terkunci pada daftar ini.
+     *
+     * @return array<string, array<mixed>>
+     */
+    public static function eventRules(): array
+    {
         $count = ['nullable', 'integer', 'min:0', 'max:1000000'];
 
         return [
@@ -59,14 +77,14 @@ class FloodEventRequest extends FormRequest
     /**
      * @return array<string, string>
      */
-    public function messages(): array
+    public static function eventMessages(string $prefix = ''): array
     {
         return [
-            'tanggal_kejadian.required' => 'Tanggal kejadian wajib diisi.',
-            'tanggal_kejadian.date_format' => 'Format tanggal kejadian harus YYYY-MM-DD.',
-            'tanggal_kejadian.before_or_equal' => 'Tanggal kejadian tidak boleh melewati hari ini.',
-            'kabupaten.required' => 'Pilih kabupaten/kota.',
-            'kabupaten.in' => 'Kabupaten/kota tidak dikenal di Sulawesi Selatan.',
+            "{$prefix}tanggal_kejadian.required" => 'Tanggal kejadian wajib diisi.',
+            "{$prefix}tanggal_kejadian.date_format" => 'Format tanggal kejadian harus YYYY-MM-DD.',
+            "{$prefix}tanggal_kejadian.before_or_equal" => 'Tanggal kejadian tidak boleh melewati hari ini.',
+            "{$prefix}kabupaten.required" => 'Pilih kabupaten/kota.',
+            "{$prefix}kabupaten.in" => 'Kabupaten/kota tidak dikenal di Sulawesi Selatan.',
             '*.integer' => 'Isian harus bilangan bulat.',
             '*.numeric' => 'Isian harus berupa angka.',
             '*.min' => 'Isian tidak boleh negatif.',
@@ -76,14 +94,22 @@ class FloodEventRequest extends FormRequest
     /**
      * Atribut siap simpan: tahun diambil dari tanggal, penduduk kosong diisi data BPS.
      *
+     * @param  array<string, mixed>  $data  satu kejadian yang sudah tervalidasi
      * @return array<string, mixed>
      */
-    public function eventAttributes(): array
+    public static function toEventAttributes(array $data): array
     {
-        $data = $this->validated();
         $data['tahun'] = Carbon::parse($data['tanggal_kejadian'])->year;
         $data['jumlah_penduduk_ribu'] ??= app(FloodEventCsvImporter::class)->bpsPopulation($data['kabupaten']);
 
         return $data;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function eventAttributes(): array
+    {
+        return self::toEventAttributes($this->validated());
     }
 }

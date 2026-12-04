@@ -20,6 +20,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { RECALC_HEADERS } from '@/components/calculation-progress';
 import { PrioritySourceDialog } from '@/components/priority-source-dialog';
 import type {
     LeafletLayer,
@@ -38,7 +39,11 @@ import {
     shortRegionName,
 } from '@/lib/spk';
 import { home } from '@/routes';
-import { calculation, data as dataPage } from '@/routes/spk';
+import {
+    calculation,
+    data as dataPage,
+    dashboard as priorityDashboard,
+} from '@/routes/spk';
 import type { Alternative, Category, SpkIndexProps } from '@/types/spk';
 
 type Filter = 'ALL' | Category;
@@ -144,7 +149,8 @@ export default function SpkIndex({
             query.pw = pw;
         }
 
-        router.get(home.url(), query as never, {
+        router.get(priorityDashboard.url(), query as never, {
+            headers: RECALC_HEADERS,
             preserveState: true,
             preserveScroll: true,
         });
@@ -354,7 +360,13 @@ export default function SpkIndex({
                         <header className="relative z-10 flex flex-col gap-3.5">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-3">
-                                    <AppLogoIcon className="h-12 w-12 shrink-0 drop-shadow-[0_4px_14px_rgba(56,189,248,0.35)]" />
+                                    <Link
+                                        href={home.url()}
+                                        title="Beranda"
+                                        className="shrink-0"
+                                    >
+                                        <AppLogoIcon className="h-12 w-12 drop-shadow-[0_4px_14px_rgba(56,189,248,0.35)]" />
+                                    </Link>
                                     <div>
                                         <h1 className="text-sm leading-tight font-extrabold tracking-tight text-white sm:text-base">
                                             SPK Mitigasi Banjir{' '}
