@@ -19,7 +19,7 @@ export const GEO_ATTRIBUTION = 'Batas wilayah: geoBoundaries (BPS, WFP, OCHA)';
 let request: Promise<RegionCollection> | null = null;
 
 export function loadSulselGeo(): Promise<RegionCollection> {
-    request ??= fetch('/data/sulsel-kabkota.geojson')
+    request ??= fetch('/geo/sulsel-kabkota.geojson')
         .then((response) => {
             if (!response.ok) {
                 throw new Error('Batas wilayah gagal dimuat.');
