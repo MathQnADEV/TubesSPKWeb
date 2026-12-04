@@ -82,6 +82,18 @@ class SpkController extends Controller
                 ),
                 'top' => $ranking,
                 'validation' => $validation,
+                'regions' => array_map(fn (array $alternative) => [
+                    'name' => $alternative['name'],
+                    'rank' => $alternative['rank'],
+                    'preference' => $alternative['preference'],
+                    'category' => $alternative['category'],
+                    'lat' => $alternative['lat'],
+                    'lng' => $alternative['lng'],
+                    'values' => $alternative['values'],
+                    'missing' => $alternative['missing'],
+                    'weighted' => $alternative['weighted'],
+                    'explanation' => $alternative['explanation'],
+                ], $alternatives),
             ],
         ]);
     }

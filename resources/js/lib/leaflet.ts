@@ -41,7 +41,16 @@ export type LeafletMap = {
 export type LeafletStatic = {
     map(
         element: HTMLElement,
-        options: { center: LatLngTuple; zoom: number; zoomControl: boolean },
+        options: {
+            center: LatLngTuple;
+            zoom: number;
+            zoomControl: boolean;
+            scrollWheelZoom?: boolean;
+            dragging?: boolean;
+            attributionControl?: boolean;
+            minZoom?: number;
+            maxZoom?: number;
+        },
     ): LeafletMap;
     tileLayer(
         url: string,

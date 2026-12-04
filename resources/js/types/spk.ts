@@ -128,5 +128,19 @@ export type LandingProps = {
             category: Category;
         }[];
         validation: { year: number; events: number; top_events: number } | null;
+        regions: LandingRegion[];
     };
+};
+
+export type LandingRegion = {
+    name: string;
+    rank: number;
+    preference: number;
+    category: Category;
+    lat: number | null;
+    lng: number | null;
+    values: number[];
+    missing: string[];
+    weighted: number[];
+    explanation: string;
 };

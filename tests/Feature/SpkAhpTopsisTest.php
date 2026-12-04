@@ -127,5 +127,7 @@ test('halaman pembuka menampilkan ringkasan proyek dari data', function () {
             ->where('analysis.alternatives', 16)
             ->where('analysis.top.0.name', 'Kabupaten Luwu')
             ->has('analysis.weights', 5)
-            ->where('analysis.validation', ['year' => 2026, 'events' => 15, 'top_events' => 7]));
+            ->where('analysis.validation', ['year' => 2026, 'events' => 15, 'top_events' => 7])
+            ->has('analysis.regions', 16)
+            ->where('analysis.regions.0.name', 'Kabupaten Luwu'));
 });

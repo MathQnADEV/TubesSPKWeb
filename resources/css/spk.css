@@ -256,3 +256,112 @@
         animation: none;
     }
 }
+
+/* ---- Demo peta interaktif di halaman pembuka ---- */
+.hpm-icon {
+    background: transparent;
+    border: 0;
+}
+
+.hpm-marker {
+    position: relative;
+    border-radius: 9999px;
+    cursor: pointer;
+}
+
+.hpm-area {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--c) 34%, transparent);
+    border: 2px solid var(--c);
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.55),
+        0 8px 18px -6px rgba(0, 0, 0, 0.55);
+    transition:
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.35s ease;
+}
+
+.hpm-marker:hover .hpm-area {
+    transform: scale(1.08);
+    background: color-mix(in srgb, var(--c) 50%, transparent);
+}
+
+.hpm-marker.is-selected .hpm-area {
+    background: color-mix(in srgb, var(--c) 52%, transparent);
+    border-color: #ffffff;
+    box-shadow:
+        0 0 0 3px var(--c),
+        0 10px 24px -6px rgba(0, 0, 0, 0.6);
+}
+
+.hpm-pulse {
+    position: absolute;
+    inset: -8px;
+    border-radius: 9999px;
+    border: 2px solid var(--c);
+    animation: hpm-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.hpm-label {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 6px);
+    transform: translateX(-50%);
+    padding: 3px 9px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(15, 23, 42, 0.82);
+    color: #ffffff;
+    font:
+        600 11px/1.3 Inter,
+        ui-sans-serif,
+        sans-serif;
+    white-space: nowrap;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+}
+
+.hpm-label.is-selected {
+    background: var(--c);
+    border-color: #ffffff;
+    color: #0b1222;
+}
+
+@keyframes hpm-ping {
+    0% {
+        transform: scale(0.85);
+        opacity: 0.9;
+    }
+    100% {
+        transform: scale(1.6);
+        opacity: 0;
+    }
+}
+
+.hpm-progress {
+    width: 0;
+    animation-name: hpm-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+}
+
+@keyframes hpm-progress {
+    to {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hpm-pulse,
+    .hpm-progress {
+        animation: none;
+    }
+}
+
+@media (max-width: 639px) {
+    .hpm-map .leaflet-control-zoom {
+        display: none;
+    }
+}
