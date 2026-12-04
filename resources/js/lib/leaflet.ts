@@ -1,6 +1,7 @@
 /**
- * Memuat Leaflet 1.9.4 dari CDN (sama seperti desain index.html) tanpa
- * menambah dependensi npm. Hanya tipe yang dipakai aplikasi yang didefinisikan.
+ * Memuat Leaflet 1.9.4 dari berkas lokal (public/vendor/leaflet, lisensi BSD-2)
+ * agar peta tidak bergantung pada CDN. Hanya tipe yang dipakai aplikasi yang
+ * didefinisikan.
  */
 
 export type LatLngTuple = [number, number];
@@ -22,6 +23,25 @@ export type LeafletMarker = LeafletLayer & {
     on(event: 'click', handler: () => void): LeafletMarker;
 };
 
+export type PathStyle = {
+    color?: string;
+    weight?: number;
+    opacity?: number;
+    fillColor?: string;
+    fillOpacity?: number;
+    dashArray?: string;
+};
+
+export type LeafletPath = LeafletLayer & {
+    on(
+        event: 'click' | 'mouseover' | 'mouseout',
+        handler: () => void,
+    ): LeafletPath;
+    setStyle(style: PathStyle): LeafletPath;
+    bringToFront(): LeafletPath;
+    getBounds(): unknown;
+};
+
 export type LeafletLayerGroup = {
     addTo(map: LeafletMap): LeafletLayerGroup;
     clearLayers(): LeafletLayerGroup;
@@ -35,6 +55,7 @@ export type LeafletMap = {
     ): LeafletMap;
     removeLayer(layer: LeafletLayer): LeafletMap;
     invalidateSize(): LeafletMap;
+    fitBounds(bounds: unknown, options?: { padding?: LatLngTuple }): LeafletMap;
     remove(): void;
 };
 
@@ -61,6 +82,10 @@ export type LeafletStatic = {
         },
     ): LeafletLayer;
     layerGroup(): LeafletLayerGroup;
+    geoJSON(
+        data: unknown,
+        options?: { style?: PathStyle; interactive?: boolean },
+    ): LeafletPath;
     marker(position: LatLngTuple, options: { icon: unknown }): LeafletMarker;
     divIcon(options: {
         html: string;
@@ -79,9 +104,8 @@ declare global {
     }
 }
 
-const LEAFLET_VERSION = '1.9.4';
-const CSS_URL = `https://unpkg.com/leaflet@${LEAFLET_VERSION}/dist/leaflet.css`;
-const JS_URL = `https://unpkg.com/leaflet@${LEAFLET_VERSION}/dist/leaflet.js`;
+const CSS_URL = '/vendor/leaflet/leaflet.css';
+const JS_URL = '/vendor/leaflet/leaflet.js';
 
 let loader: Promise<LeafletStatic> | null = null;
 

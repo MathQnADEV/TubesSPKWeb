@@ -104,15 +104,15 @@ export function AhpMatrixEditor({
     return (
         <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex flex-wrap items-center gap-1.5 text-slate-300">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#facc15]/40 bg-[#facc15]/10 px-2 py-0.5 font-bold text-[#facc15]">
+                <div className="flex flex-wrap items-center gap-1.5 text-slate-600">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 font-bold text-blue-600">
                         ▾ dapat diubah
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 font-semibold text-slate-400">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 font-semibold text-slate-500">
                         <Lock className="h-3 w-3" /> otomatis / terkunci
                     </span>
                     {!isDefault && (
-                        <span className="rounded-full border border-[#facc15]/40 bg-[#facc15]/15 px-2 py-0.5 font-bold text-[#facc15]">
+                        <span className="rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 font-bold text-blue-600">
                             Bobot kustom aktif
                         </span>
                     )}
@@ -120,8 +120,8 @@ export function AhpMatrixEditor({
                 <span
                     className={`rounded-full px-2.5 py-0.5 font-bold ${
                         consistent
-                            ? 'bg-emerald-500/15 text-emerald-300'
-                            : 'bg-rose-500/15 text-rose-300'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-rose-50 text-rose-700'
                     }`}
                 >
                     CR = {fixed(preview.cr)}{' '}
@@ -133,23 +133,23 @@ export function AhpMatrixEditor({
                 <table className="w-full min-w-[640px] border-separate border-spacing-1 text-[11px]">
                     <thead>
                         <tr>
-                            <th className="px-2 py-1.5 text-left text-[10px] font-semibold text-slate-400">
+                            <th className="px-2 py-1.5 text-left text-[10px] font-semibold text-slate-500">
                                 Kriteria baris ÷ kolom
                             </th>
                             {criteria.map((criterion) => (
                                 <th
                                     key={criterion.code}
-                                    className="rounded-xl bg-white/[0.05] px-2 py-1.5 text-center align-bottom"
+                                    className="rounded-xl bg-slate-50 px-2 py-1.5 text-center align-bottom"
                                 >
-                                    <div className="font-extrabold text-[#facc15]">
+                                    <div className="font-extrabold text-blue-600">
                                         {criterion.code}
                                     </div>
-                                    <div className="text-[10px] leading-tight font-medium text-slate-300">
+                                    <div className="text-[10px] leading-tight font-medium text-slate-600">
                                         {criterion.name}
                                     </div>
                                 </th>
                             ))}
-                            <th className="rounded-xl bg-sky-400/10 px-2 py-1.5 text-center text-[10px] font-bold text-sky-200">
+                            <th className="rounded-xl bg-sky-50 px-2 py-1.5 text-center text-[10px] font-bold text-sky-700">
                                 Bobot W
                             </th>
                         </tr>
@@ -157,10 +157,10 @@ export function AhpMatrixEditor({
                     <tbody>
                         {criteria.map((rowCriterion, i) => (
                             <tr key={rowCriterion.code}>
-                                <th className="rounded-xl bg-white/[0.05] px-2 py-1.5 text-left">
-                                    <div className="text-[11px] leading-tight font-semibold text-white">
+                                <th className="rounded-xl bg-slate-50 px-2 py-1.5 text-left">
+                                    <div className="text-[11px] leading-tight font-semibold text-slate-900">
                                         {rowCriterion.name}{' '}
-                                        <span className="font-extrabold text-[#facc15]">
+                                        <span className="font-extrabold text-blue-600">
                                             ({rowCriterion.code})
                                         </span>
                                     </div>
@@ -172,7 +172,7 @@ export function AhpMatrixEditor({
                                         return (
                                             <td
                                                 key={columnCriterion.code}
-                                                className="rounded-xl bg-white/[0.03] px-2 py-1.5 text-center text-slate-500"
+                                                className="rounded-xl bg-slate-50 px-2 py-1.5 text-center text-slate-400"
                                                 title="Diagonal selalu 1 (kriteria dibanding dirinya sendiri)"
                                             >
                                                 <Lock className="mx-auto mb-0.5 h-3 w-3" />
@@ -185,7 +185,7 @@ export function AhpMatrixEditor({
                                         return (
                                             <td
                                                 key={columnCriterion.code}
-                                                className="rounded-xl border border-[#facc15]/30 bg-[#facc15]/[0.07] p-1 text-center"
+                                                className="rounded-xl border border-blue-200 bg-blue-50 p-1 text-center"
                                             >
                                                 <select
                                                     value={draft[key]}
@@ -197,11 +197,11 @@ export function AhpMatrixEditor({
                                                     }
                                                     aria-label={`${rowCriterion.name} dibanding ${columnCriterion.name}`}
                                                     title={`Seberapa penting ${rowCriterion.name} (${rowCriterion.code}) dibanding ${columnCriterion.name} (${columnCriterion.code})`}
-                                                    className={`w-full cursor-pointer rounded-lg border bg-[#0e172a] px-1 py-1 text-center text-base font-bold focus:outline-none sm:text-xs ${
+                                                    className={`w-full cursor-pointer rounded-lg border bg-white px-1 py-1 text-center text-base font-bold focus:outline-none sm:text-xs ${
                                                         draft[key] !==
                                                         applied[key]
-                                                            ? 'border-[#facc15] text-[#facc15]'
-                                                            : 'border-white/15 text-white'
+                                                            ? 'border-blue-500 text-blue-600'
+                                                            : 'border-slate-200 text-slate-900'
                                                     }`}
                                                 >
                                                     {saatyScale.map((value) => (
@@ -223,20 +223,20 @@ export function AhpMatrixEditor({
                                     return (
                                         <td
                                             key={columnCriterion.code}
-                                            className="rounded-xl bg-white/[0.03] px-2 py-1.5 text-center text-slate-400"
+                                            className="rounded-xl bg-slate-50 px-2 py-1.5 text-center text-slate-500"
                                             title={`Otomatis: kebalikan dari ${columnCriterion.code} terhadap ${rowCriterion.code} (${mirror})`}
                                         >
-                                            <div className="flex items-center justify-center gap-1 font-semibold text-slate-300">
-                                                <Lock className="h-2.5 w-2.5 text-slate-500" />
+                                            <div className="flex items-center justify-center gap-1 font-semibold text-slate-600">
+                                                <Lock className="h-2.5 w-2.5 text-slate-400" />
                                                 {reciprocalLabel(mirror)}
                                             </div>
-                                            <div className="text-[9px] text-slate-500 tabular-nums">
+                                            <div className="text-[9px] text-slate-400 tabular-nums">
                                                 {fixed(preview.matrix[i][j])}
                                             </div>
                                         </td>
                                     );
                                 })}
-                                <td className="rounded-xl bg-sky-400/10 px-2 py-1.5 text-center font-extrabold text-sky-100 tabular-nums">
+                                <td className="rounded-xl bg-sky-50 px-2 py-1.5 text-center font-extrabold text-sky-800 tabular-nums">
                                     {fixed(preview.weights[i])}
                                 </td>
                             </tr>
@@ -244,18 +244,18 @@ export function AhpMatrixEditor({
                     </tbody>
                     <tfoot>
                         <tr>
-                            <td className="px-2 py-1.5 text-[10px] font-bold text-[#facc15]">
+                            <td className="px-2 py-1.5 text-[10px] font-bold text-blue-600">
                                 Jumlah kolom
                             </td>
                             {preview.columnSums.map((value, j) => (
                                 <td
                                     key={criteria[j].code}
-                                    className="px-2 py-1.5 text-center font-bold text-[#facc15] tabular-nums"
+                                    className="px-2 py-1.5 text-center font-bold text-blue-600 tabular-nums"
                                 >
                                     {fixed(value)}
                                 </td>
                             ))}
-                            <td className="px-2 py-1.5 text-center font-bold text-sky-200 tabular-nums">
+                            <td className="px-2 py-1.5 text-center font-bold text-sky-700 tabular-nums">
                                 {fixed(
                                     preview.weights.reduce(
                                         (sum, weight) => sum + weight,
@@ -269,7 +269,7 @@ export function AhpMatrixEditor({
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[10px] leading-relaxed text-slate-400">
+                <p className="text-[10px] leading-relaxed text-slate-500">
                     {isDirty
                         ? 'Pratinjau: bobot dan CR di atas belum diterapkan ke peringkat.'
                         : 'Bobot di atas sedang dipakai untuk menghitung peringkat.'}
@@ -283,7 +283,7 @@ export function AhpMatrixEditor({
                                     onChange(key, applied[key]),
                                 )
                             }
-                            className="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/[0.14]"
+                            className="flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
                         >
                             <Undo2 className="h-3.5 w-3.5" />
                             Batalkan perubahan
@@ -292,7 +292,7 @@ export function AhpMatrixEditor({
                     <button
                         type="button"
                         onClick={onReset}
-                        className="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/[0.14]"
+                        className="flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
                     >
                         <RotateCcw className="h-3.5 w-3.5" />
                         Bobot bawaan (Excel)
@@ -301,7 +301,7 @@ export function AhpMatrixEditor({
                         type="button"
                         onClick={onApply}
                         disabled={!isDirty}
-                        className="cursor-pointer rounded-xl bg-[#facc15] px-3 py-1.5 text-[11px] font-bold text-[#090f1d] hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="cursor-pointer rounded-xl bg-blue-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         Terapkan & hitung ulang
                     </button>

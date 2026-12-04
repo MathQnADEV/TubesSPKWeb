@@ -27,9 +27,12 @@ import type {
     LeafletLayerGroup,
     LeafletMap,
     LeafletMarker,
+    LeafletPath,
     LeafletStatic,
+    PathStyle,
 } from '@/lib/leaflet';
 import { loadLeaflet } from '@/lib/leaflet';
+import { GEO_ATTRIBUTION, loadSulselGeo } from '@/lib/sulsel-geo';
 import {
     CATEGORY_STYLES,
     criterionValue,
@@ -53,21 +56,21 @@ const MAP_CENTER: [number, number] = [-4.1, 119.9];
 
 const BASEMAPS: Record<Basemap, { label: string; url: string; attr: string }> =
     {
-        dark: {
-            label: 'Dark Mode',
-            // CARTO kini mewajibkan API key; Esri Dark Gray masih bebas dipakai.
-            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-            attr: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
+        satellite: {
+            label: 'Satelit',
+            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            attr: `Tiles &copy; Esri &bull; ${GEO_ATTRIBUTION}`,
         },
         street: {
-            label: 'Street',
+            label: 'Jalan',
             url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-            attr: '&copy; OpenStreetMap contributors',
+            attr: `&copy; OpenStreetMap contributors &bull; ${GEO_ATTRIBUTION}`,
         },
-        satellite: {
-            label: 'Satellite',
-            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-            attr: 'Tiles &copy; Esri',
+        dark: {
+            label: 'Gelap',
+            // CARTO kini mewajibkan API key; Esri Dark Gray masih bebas dipakai.
+            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+            attr: `Tiles &copy; Esri &bull; ${GEO_ATTRIBUTION}`,
         },
     };
 
@@ -97,7 +100,7 @@ export default function SpkIndex({
     const [search, setSearch] = useState('');
     const [showHeroDetails, setShowHeroDetails] = useState(false);
     const [detailName, setDetailName] = useState<string | null>(null);
-    const [basemap, setBasemap] = useState<Basemap>('dark');
+    const [basemap, setBasemap] = useState<Basemap>('satellite');
     const [leaflet, setLeaflet] = useState<LeafletStatic | null>(null);
 
     const mapElement = useRef<HTMLDivElement>(null);
@@ -105,6 +108,8 @@ export default function SpkIndex({
     const tileRef = useRef<LeafletLayer | null>(null);
     const markersRef = useRef<LeafletLayerGroup | null>(null);
     const markerRefs = useRef<Record<string, LeafletMarker>>({});
+    const polygonsRef = useRef<Map<string, LeafletPath>>(new Map());
+    const [polygonsReady, setPolygonsReady] = useState(false);
     // Marker yang popup-nya harus dibuka lagi setelah marker digambar ulang.
     const pendingPopup = useRef<string | null>(null);
 
@@ -156,6 +161,36 @@ export default function SpkIndex({
         });
     };
 
+    // Gaya poligon dan handler terbaru (dipakai event Leaflet yang dibuat sekali).
+    const rankedRef = useRef(ranked);
+    rankedRef.current = ranked;
+    const regionStyleRef = useRef<(name: string) => PathStyle>(() => ({}));
+    regionStyleRef.current = (name: string): PathStyle => {
+        const item = ranked.find((region) => region.name === name);
+        const shown = item && (filter === 'ALL' || item.category === filter);
+
+        if (!item || !shown) {
+            return {
+                color: '#ffffff',
+                weight: 1,
+                opacity: 0.5,
+                fillColor: '#94a3b8',
+                fillOpacity: 0.06,
+            };
+        }
+
+        const isSelected = item.name === selected?.name;
+
+        return {
+            color: '#ffffff',
+            weight: isSelected ? 3.5 : 1.2,
+            opacity: isSelected ? 1 : 0.85,
+            fillColor: CATEGORY_STYLES[item.category].hex,
+            fillOpacity: isSelected ? 0.55 : 0.32,
+        };
+    };
+    const focusByNameRef = useRef<(name: string) => void>(() => undefined);
+
     // ------------------------------------------------------------------
     // Peta Leaflet
     // ------------------------------------------------------------------
@@ -177,10 +212,47 @@ export default function SpkIndex({
                 markersRef.current = L.layerGroup().addTo(map);
                 mapRef.current = map;
                 setLeaflet(L);
+
+                loadSulselGeo()
+                    .then((geo) => {
+                        if (cancelled || mapRef.current !== map) {
+                            return;
+                        }
+
+                        geo.features.forEach((feature) => {
+                            const name = feature.properties.name;
+                            const layer = L.geoJSON(feature, {
+                                style: regionStyleRef.current(name),
+                            })
+                                .on('click', () => focusByNameRef.current(name))
+                                .on('mouseover', () => {
+                                    if (
+                                        rankedRef.current.some(
+                                            (item) => item.name === name,
+                                        )
+                                    ) {
+                                        layer.setStyle({
+                                            weight: 3,
+                                            opacity: 1,
+                                        });
+                                    }
+                                })
+                                .on('mouseout', () =>
+                                    layer.setStyle(
+                                        regionStyleRef.current(name),
+                                    ),
+                                );
+
+                            layer.addTo(map);
+                            polygonsRef.current.set(name, layer);
+                        });
+                        setPolygonsReady(true);
+                    })
+                    .catch(() => undefined);
             })
             .catch(() =>
                 toast.error(
-                    'Peta gagal dimuat. Periksa koneksi internet untuk memuat Leaflet.',
+                    'Peta gagal dimuat. Muat ulang halaman untuk mencoba lagi.',
                 ),
             );
 
@@ -188,8 +260,21 @@ export default function SpkIndex({
             cancelled = true;
             mapRef.current?.remove();
             mapRef.current = null;
+            polygonsRef.current.clear();
         };
     }, []);
+
+    // Warna poligon: kategori prioritas tahun terpilih; wilayah tanpa kejadian abu-abu.
+    useEffect(() => {
+        if (!polygonsReady) {
+            return;
+        }
+
+        polygonsRef.current.forEach((layer, name) =>
+            layer.setStyle(regionStyleRef.current(name)),
+        );
+        polygonsRef.current.get(selected?.name ?? '')?.bringToFront();
+    }, [polygonsReady, ranked, filter, selected?.name]);
 
     useEffect(() => {
         const map = mapRef.current;
@@ -246,12 +331,12 @@ export default function SpkIndex({
                 .bindPopup(
                     `<div style="min-width:200px;font-family:Inter,sans-serif">
                         <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px">
-                            <span style="font-size:11px;font-weight:800;color:#facc15">PERINGKAT #${item.rank}</span>
-                            <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${style.hex}25;color:${style.hex};border:1px solid ${style.hex}55">${item.category}</span>
+                            <span style="font-size:11px;font-weight:700;color:#2563eb;letter-spacing:.04em">PERINGKAT #${item.rank}</span>
+                            <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${style.hex}1f;color:${style.hex};border:1px solid ${style.hex}55">${item.category}</span>
                         </div>
-                        <div style="font-size:14px;font-weight:800;margin-bottom:6px">${escapeHtml(item.name)}</div>
-                        <div style="font-size:11px;color:#CBD5E1;line-height:1.45;margin-bottom:10px">${escapeHtml(item.explanation)}</div>
-                        <button type="button" data-spk-detail="${escapeHtml(item.name)}" style="width:100%;cursor:pointer;border-radius:10px;border:1px solid rgba(250,204,21,.45);background:rgba(250,204,21,.14);color:#facc15;font-family:Inter,sans-serif;font-size:11px;font-weight:700;padding:6px 10px">Asal angka &amp; perhitungan →</button>
+                        <div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:6px">${escapeHtml(item.name)}</div>
+                        <div style="font-size:11px;color:#475569;line-height:1.5;margin-bottom:10px">${escapeHtml(item.explanation)}</div>
+                        <button type="button" data-spk-detail="${escapeHtml(item.name)}" style="width:100%;cursor:pointer;border-radius:10px;border:0;background:#2563eb;color:#ffffff;font-family:Inter,sans-serif;font-size:11px;font-weight:600;padding:7px 10px">Asal angka &amp; perhitungan →</button>
                     </div>`,
                     {
                         maxWidth: Math.min(280, window.innerWidth - 90),
@@ -334,6 +419,16 @@ export default function SpkIndex({
         );
     };
 
+    focusByNameRef.current = (name: string) => {
+        const item = ranked.find((region) => region.name === name);
+
+        if (item) {
+            pendingPopup.current = item.name;
+            setSelectedName(item.name);
+            markerRefs.current[item.name]?.openPopup();
+        }
+    };
+
     const selectedStyle = selected ? CATEGORY_STYLES[selected.category] : null;
 
     return (
@@ -345,17 +440,10 @@ export default function SpkIndex({
                 />
             </Head>
 
-            <div className="spk-root flex min-h-screen flex-col selection:bg-[#facc15] selection:text-[#0e172a] lg:h-screen lg:overflow-hidden">
+            <div className="spk-root flex min-h-screen flex-col selection:bg-blue-600 selection:text-slate-900 lg:h-screen lg:overflow-hidden">
                 <div className="flex h-full w-full flex-1 flex-col lg:flex-row lg:overflow-hidden">
                     {/* KOLOM KIRI */}
-                    <aside className="custom-scrollbar relative flex w-full shrink-0 flex-col gap-5 border-b border-white/10 bg-[#090f1d] p-4 sm:p-6 lg:h-screen lg:w-[46%] lg:overflow-y-auto lg:border-r lg:border-b-0 xl:w-[45%] [&>*]:shrink-0">
-                        <div className="pointer-events-none fixed inset-y-0 left-0 z-0 w-full overflow-hidden lg:w-[46%] xl:w-[45%]">
-                            <div className="absolute -top-24 -left-20 h-80 w-80 rounded-full bg-sky-500/20 blur-[95px]" />
-                            <div className="absolute top-1/3 right-[-60px] h-72 w-72 rounded-full bg-indigo-500/20 blur-[90px]" />
-                            <div className="absolute bottom-10 left-10 h-80 w-80 rounded-full bg-blue-600/15 blur-[100px]" />
-                            <div className="absolute top-[58%] left-1/3 h-56 w-56 rounded-full bg-[#facc15]/10 blur-[85px]" />
-                        </div>
-
+                    <aside className="custom-scrollbar relative flex w-full shrink-0 flex-col gap-5 border-b border-slate-200 bg-slate-50 p-4 sm:p-6 lg:h-screen lg:w-[46%] lg:overflow-y-auto lg:border-r lg:border-b-0 xl:w-[45%] [&>*]:shrink-0">
                         {/* HEADER */}
                         <header className="relative z-10 flex flex-col gap-3.5">
                             <div className="flex items-center justify-between gap-2">
@@ -368,13 +456,13 @@ export default function SpkIndex({
                                         <AppLogoIcon className="h-12 w-12 drop-shadow-[0_4px_14px_rgba(56,189,248,0.35)]" />
                                     </Link>
                                     <div>
-                                        <h1 className="text-sm leading-tight font-extrabold tracking-tight text-white sm:text-base">
+                                        <h1 className="text-sm leading-tight font-extrabold tracking-tight text-slate-900 sm:text-base">
                                             SPK Mitigasi Banjir{' '}
-                                            <span className="text-[#facc15]">
+                                            <span className="text-blue-600">
                                                 • Sulawesi Selatan
                                             </span>
                                         </h1>
-                                        <p className="text-[11px] text-slate-400">
+                                        <p className="text-[11px] text-slate-500">
                                             Sistem Pendukung Keputusan Prioritas
                                             Daerah
                                         </p>
@@ -382,7 +470,7 @@ export default function SpkIndex({
                                 </div>
                                 <Link
                                     href={calculationHref}
-                                    className="ios-floating-glass shrink-0 rounded-full px-3 py-1 text-[11px] font-bold text-[#facc15]"
+                                    className="ios-floating-glass shrink-0 rounded-full px-3 py-1 text-[11px] font-bold text-blue-600"
                                     title="Lihat rincian perhitungan"
                                 >
                                     AHP-TOPSIS
@@ -390,7 +478,7 @@ export default function SpkIndex({
                             </div>
 
                             <div className="group relative w-full">
-                                <Search className="absolute top-1/2 left-4 z-10 h-4 w-4 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#facc15]" />
+                                <Search className="absolute top-1/2 left-4 z-10 h-4 w-4 -translate-y-1/2 text-slate-500 transition-colors group-focus-within:text-blue-600" />
                                 <input
                                     type="text"
                                     value={search}
@@ -398,7 +486,7 @@ export default function SpkIndex({
                                         setSearch(event.target.value)
                                     }
                                     placeholder={`Cari ${ranked.length} kabupaten/kota terdampak banjir...`}
-                                    className="ios-floating-glass w-full rounded-2xl py-3 pr-4 pl-10 text-base text-slate-100 placeholder-slate-400 focus:border-[#facc15]/60 focus:outline-none sm:text-sm"
+                                    className="ios-floating-glass w-full rounded-2xl py-3 pr-4 pl-10 text-base text-slate-800 placeholder-slate-400 focus:border-blue-300 focus:outline-none sm:text-sm"
                                 />
                             </div>
                         </header>
@@ -407,14 +495,14 @@ export default function SpkIndex({
                         <div className="ios-glass-card ios-glass-card-hover relative z-10 p-4 sm:p-5">
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
-                                    <span className="h-2 w-2 rounded-full bg-[#facc15] shadow-[0_0_8px_#facc15]" />
-                                    <h2 className="text-xs font-bold tracking-wider text-slate-200 uppercase">
+                                    <span className="h-2 w-2 rounded-full bg-blue-600" />
+                                    <h2 className="text-xs font-bold tracking-wider text-slate-700 uppercase">
                                         Data Kejadian Banjir (BNPB)
                                     </h2>
                                     {!isDefaultPairwise && (
                                         <Link
                                             href={calculationHref}
-                                            className="flex items-center gap-1 rounded-full border border-[#facc15]/40 bg-[#facc15]/15 px-2 py-0.5 text-[10px] font-bold text-[#facc15]"
+                                            className="flex items-center gap-1 rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-600"
                                             title="Bobot AHP sedang memakai perbandingan berpasangan kustom. Ubah di halaman Perhitungan."
                                         >
                                             <SlidersHorizontal className="h-3 w-3" />
@@ -428,15 +516,15 @@ export default function SpkIndex({
                                         href={dataPage.url({
                                             query: { tahun: result.year },
                                         })}
-                                        className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-slate-100 transition hover:bg-white/[0.14]"
+                                        className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-800 transition hover:bg-slate-100"
                                         title="Input manual, unggah CSV, dan kelola data kejadian banjir"
                                     >
-                                        <ClipboardPen className="h-3.5 w-3.5 text-[#facc15]" />
+                                        <ClipboardPen className="h-3.5 w-3.5 text-blue-600" />
                                         <span>Input Data</span>
                                     </Link>
                                     <Link
                                         href={calculationHref}
-                                        className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-[#facc15] transition hover:bg-white/[0.14]"
+                                        className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-blue-600 transition hover:bg-slate-100"
                                         title="Rincian tahap perhitungan AHP & TOPSIS"
                                     >
                                         <Calculator className="h-3.5 w-3.5" />
@@ -447,7 +535,7 @@ export default function SpkIndex({
 
                             {/* Pilih tahun */}
                             <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="mr-1 shrink-0 text-[11px] text-slate-400">
+                                <span className="mr-1 shrink-0 text-[11px] text-slate-500">
                                     Tahun
                                 </span>
                                 {years.map((year) => (
@@ -457,8 +545,8 @@ export default function SpkIndex({
                                         onClick={() => visit({ tahun: year })}
                                         className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs transition ${
                                             year === result.year
-                                                ? 'bg-[#facc15] font-bold text-[#090f1d]'
-                                                : 'border border-white/10 bg-white/[0.06] font-semibold text-slate-200 hover:bg-white/[0.14]'
+                                                ? 'bg-blue-600 font-bold text-white'
+                                                : 'border border-slate-200 bg-slate-50 font-semibold text-slate-700 hover:bg-slate-100'
                                         }`}
                                         title={
                                             year <= lockedThroughYear
@@ -480,12 +568,10 @@ export default function SpkIndex({
                         {/* CARD 2: HERO */}
                         {selected && selectedStyle && (
                             <div className="ios-glass-card ios-glass-card-hover relative z-10 overflow-hidden p-5">
-                                <div className="pointer-events-none absolute -top-12 -right-12 h-44 w-44 rounded-full bg-[#facc15]/15 blur-3xl" />
-
                                 <div className="mb-2.5">
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-slate-300/80">
-                                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#facc15]" />
+                                        <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                                            <MapPin className="h-3.5 w-3.5 shrink-0 text-blue-600" />
                                             <span className="truncate">
                                                 Wilayah Evaluasi Terpilih •{' '}
                                                 {result.year}
@@ -497,25 +583,25 @@ export default function SpkIndex({
                                             Prioritas {selected.category}
                                         </span>
                                     </div>
-                                    <h2 className="mt-1 text-lg font-extrabold tracking-tight text-white sm:text-xl">
+                                    <h2 className="mt-1 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
                                         {String(selected.rank).padStart(2, '0')}{' '}
                                         • {shortRegionName(selected.name)}
                                     </h2>
                                 </div>
 
                                 <div className="my-3.5 flex items-center gap-4">
-                                    <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-gradient-to-br from-[#facc15]/25 to-sky-400/20 shadow-inner sm:flex">
-                                        <ShieldAlert className="h-7 w-7 text-[#facc15]" />
+                                    <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-gradient-to-br from-blue-100 to-sky-400/20 shadow-inner sm:flex">
+                                        <ShieldAlert className="h-7 w-7 text-blue-600" />
                                     </div>
                                     <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-                                        <div className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+                                        <div className="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
                                             {fixed(selected.preference)}
                                         </div>
                                         <div>
-                                            <div className="text-xs font-semibold text-slate-100 sm:text-sm">
+                                            <div className="text-xs font-semibold text-slate-800 sm:text-sm">
                                                 Skor prioritas mitigasi
                                             </div>
-                                            <div className="text-xs text-slate-300/80">
+                                            <div className="text-xs text-slate-500">
                                                 Peringkat #{selected.rank} dari{' '}
                                                 {ranked.length} daerah terdampak
                                             </div>
@@ -523,17 +609,17 @@ export default function SpkIndex({
                                     </div>
                                 </div>
 
-                                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-xs">
-                                    <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-[#facc15]">
+                                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+                                    <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-blue-600">
                                         <Info className="h-3.5 w-3.5" />
                                         Mengapa prioritas {selected.category}?
                                     </div>
-                                    <p className="leading-relaxed text-slate-200">
+                                    <p className="leading-relaxed text-slate-700">
                                         {selected.explanation}
                                     </p>
                                     {selected.causes.length > 0 ? (
-                                        <p className="mt-2 border-t border-white/10 pt-2 text-[11px] leading-relaxed text-slate-300">
-                                            <span className="font-semibold text-slate-200">
+                                        <p className="mt-2 border-t border-slate-200 pt-2 text-[11px] leading-relaxed text-slate-600">
+                                            <span className="font-semibold text-slate-700">
                                                 Penyebab tercatat (DIBI BNPB):
                                             </span>{' '}
                                             {selected.causes
@@ -544,7 +630,7 @@ export default function SpkIndex({
                                                 .join('; ')}
                                         </p>
                                     ) : (
-                                        <p className="mt-2 border-t border-white/10 pt-2 text-[10px] text-slate-400">
+                                        <p className="mt-2 border-t border-slate-200 pt-2 text-[10px] text-slate-500">
                                             Penyebab kejadian tidak tercatat
                                             pada data DIBI BNPB tahun{' '}
                                             {result.year}.
@@ -559,14 +645,14 @@ export default function SpkIndex({
                                         setShowHeroDetails((value) => !value)
                                     }
                                     aria-expanded={showHeroDetails}
-                                    className="mt-3 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-[11px] font-semibold text-slate-200 transition hover:bg-white/[0.1]"
+                                    className="mt-3 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100"
                                 >
                                     <span className="flex items-center gap-1.5 text-left">
-                                        <Calculator className="h-3.5 w-3.5 shrink-0 text-[#facc15]" />
+                                        <Calculator className="h-3.5 w-3.5 shrink-0 text-blue-600" />
                                         Rincian perhitungan AHP-TOPSIS
                                     </span>
                                     <ChevronDown
-                                        className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${showHeroDetails ? 'rotate-180' : ''}`}
+                                        className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${showHeroDetails ? 'rotate-180' : ''}`}
                                     />
                                 </button>
 
@@ -574,7 +660,7 @@ export default function SpkIndex({
                                     <div className="mt-3 space-y-3">
                                         <div className="custom-scrollbar overflow-x-auto">
                                             <table className="w-full text-[11px]">
-                                                <thead className="text-slate-400">
+                                                <thead className="text-slate-500">
                                                     <tr>
                                                         <th className="py-1.5 pr-2 text-left font-semibold">
                                                             Kriteria
@@ -593,7 +679,7 @@ export default function SpkIndex({
                                                         </th>
                                                     </tr>
                                                 </thead>
-                                                <tbody className="text-slate-200">
+                                                <tbody className="text-slate-700">
                                                     {result.criteria.map(
                                                         (criterion, index) => {
                                                             const Icon =
@@ -606,14 +692,14 @@ export default function SpkIndex({
                                                                     key={
                                                                         criterion.code
                                                                     }
-                                                                    className="border-t border-white/10"
+                                                                    className="border-t border-slate-200"
                                                                 >
                                                                     <td className="py-1.5 pr-2">
                                                                         <span className="flex items-center gap-1">
                                                                             {Icon && (
-                                                                                <Icon className="h-3 w-3 shrink-0 text-slate-400" />
+                                                                                <Icon className="h-3 w-3 shrink-0 text-slate-500" />
                                                                             )}
-                                                                            <strong className="text-[#facc15]">
+                                                                            <strong className="text-blue-600">
                                                                                 {
                                                                                     criterion.code
                                                                                 }
@@ -625,7 +711,7 @@ export default function SpkIndex({
                                                                             </span>
                                                                         </span>
                                                                     </td>
-                                                                    <td className="px-1.5 py-1.5 text-right font-semibold whitespace-nowrap text-white">
+                                                                    <td className="px-1.5 py-1.5 text-right font-semibold whitespace-nowrap text-slate-900">
                                                                         {criterionValue(
                                                                             selected,
                                                                             index,
@@ -666,43 +752,43 @@ export default function SpkIndex({
 
                                         <div className="grid grid-cols-3 gap-2 text-center">
                                             <div className="ios-metric-tile p-2">
-                                                <div className="text-[10px] text-slate-400">
+                                                <div className="text-[10px] text-slate-500">
                                                     Jarak ke ideal positif D+
                                                 </div>
-                                                <div className="text-sm font-bold text-white tabular-nums">
+                                                <div className="text-sm font-bold text-slate-900 tabular-nums">
                                                     {fixed(
                                                         selected.distance_positive,
                                                     )}
                                                 </div>
                                             </div>
                                             <div className="ios-metric-tile p-2">
-                                                <div className="text-[10px] text-slate-400">
+                                                <div className="text-[10px] text-slate-500">
                                                     Jarak ke ideal negatif D−
                                                 </div>
-                                                <div className="text-sm font-bold text-white tabular-nums">
+                                                <div className="text-sm font-bold text-slate-900 tabular-nums">
                                                     {fixed(
                                                         selected.distance_negative,
                                                     )}
                                                 </div>
                                             </div>
                                             <div className="ios-metric-tile p-2">
-                                                <div className="text-[10px] text-slate-400">
+                                                <div className="text-[10px] text-slate-500">
                                                     Vi = D− / (D+ + D−)
                                                 </div>
-                                                <div className="text-sm font-bold text-[#facc15] tabular-nums">
+                                                <div className="text-sm font-bold text-blue-600 tabular-nums">
                                                     {fixed(selected.preference)}
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <p className="text-[10px] leading-relaxed text-slate-400">
+                                        <p className="text-[10px] leading-relaxed text-slate-500">
                                             x = nilai kriteria, W = bobot AHP, r
                                             = x / √Σx² (normalisasi vektor), y =
                                             W × r. Kategori: Vi ≥ 0,67 Tinggi, ≥
                                             0,34 Sedang, selain itu Rendah.{' '}
                                             <Link
                                                 href={calculationHref}
-                                                className="font-semibold text-[#facc15] hover:underline"
+                                                className="font-semibold text-blue-600 hover:underline"
                                             >
                                                 Lihat semua tahap →
                                             </Link>
@@ -715,8 +801,8 @@ export default function SpkIndex({
                         {/* CARD 3: PERANKINGAN */}
                         <div className="ios-glass-card relative z-10 flex flex-1 flex-col p-5">
                             <div className="mb-3.5 flex items-center justify-between gap-2">
-                                <h2 className="flex min-w-0 items-center gap-2 text-sm font-bold text-white">
-                                    <ListOrdered className="h-4 w-4 shrink-0 text-[#facc15]" />
+                                <h2 className="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900">
+                                    <ListOrdered className="h-4 w-4 shrink-0 text-blue-600" />
                                     <span className="truncate">
                                         Perankingan
                                         <span className="hidden sm:inline">
@@ -726,7 +812,7 @@ export default function SpkIndex({
                                         {result.year}
                                     </span>
                                 </h2>
-                                <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-slate-300">
+                                <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-slate-600">
                                     {filtered.length} Kab/Kota
                                 </span>
                             </div>
@@ -739,8 +825,8 @@ export default function SpkIndex({
                                         onClick={() => setFilter(value)}
                                         className={`shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs transition sm:px-3.5 ${
                                             filter === value
-                                                ? 'bg-[#facc15] font-bold text-[#090f1d] shadow-sm'
-                                                : 'border border-white/10 bg-white/[0.06] font-semibold text-slate-200 hover:bg-white/[0.14]'
+                                                ? 'bg-blue-600 font-bold text-white shadow-sm'
+                                                : 'border border-slate-200 bg-slate-50 font-semibold text-slate-700 hover:bg-slate-100'
                                         }`}
                                     >
                                         {value === 'ALL' ? 'Semua' : value}
@@ -750,7 +836,7 @@ export default function SpkIndex({
 
                             <div className="custom-scrollbar max-h-[30rem] space-y-2.5 overflow-y-auto pr-1 lg:max-h-none lg:overflow-visible lg:pr-0">
                                 {filtered.length === 0 && (
-                                    <div className="py-8 text-center text-xs text-slate-400">
+                                    <div className="py-8 text-center text-xs text-slate-500">
                                         Tidak ada wilayah yang sesuai dengan
                                         filter pencarian.
                                     </div>
@@ -784,13 +870,13 @@ export default function SpkIndex({
                                                     <span
                                                         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${
                                                             isSelected
-                                                                ? 'bg-[#facc15] text-[#090f1d] shadow-sm'
-                                                                : 'border border-white/10 bg-white/[0.08] text-slate-200'
+                                                                ? 'bg-blue-600 text-white shadow-sm'
+                                                                : 'border border-slate-200 bg-slate-100 text-slate-700'
                                                         }`}
                                                     >
                                                         {item.rank}
                                                     </span>
-                                                    <span className="truncate text-xs font-bold text-slate-100 sm:text-sm">
+                                                    <span className="truncate text-xs font-bold text-slate-800 sm:text-sm">
                                                         <span className="sm:hidden">
                                                             {shortRegionName(
                                                                 item.name,
@@ -808,14 +894,14 @@ export default function SpkIndex({
                                                         {item.category}
                                                     </span>
                                                     <span
-                                                        className={`w-12 text-right text-xs font-extrabold sm:text-sm ${isSelected ? 'text-[#facc15]' : 'text-white'}`}
+                                                        className={`w-12 text-right text-xs font-extrabold sm:text-sm ${isSelected ? 'text-blue-600' : 'text-slate-900'}`}
                                                     >
                                                         {fixed(item.preference)}
                                                     </span>
                                                 </div>
                                             </div>
                                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                                                <div className="h-1.5 flex-1 basis-full overflow-hidden rounded-full bg-white/[0.08] sm:basis-auto">
+                                                <div className="h-1.5 flex-1 basis-full overflow-hidden rounded-full bg-slate-100 sm:basis-auto">
                                                     <div
                                                         className="h-full rounded-full transition-all duration-500"
                                                         style={{
@@ -830,7 +916,7 @@ export default function SpkIndex({
                                                 >
                                                     {item.category}
                                                 </span>
-                                                <span className="min-w-0 text-[10px] text-slate-300/80 sm:shrink-0">
+                                                <span className="min-w-0 text-[10px] text-slate-500 sm:shrink-0">
                                                     {formatNumber(
                                                         item.values[0],
                                                     )}{' '}
@@ -849,7 +935,7 @@ export default function SpkIndex({
                     </aside>
 
                     {/* KOLOM KANAN: PETA */}
-                    <main className="relative flex h-[540px] w-full flex-col bg-[#080e1c] lg:h-screen lg:w-[54%] xl:w-[55%]">
+                    <main className="relative flex h-[540px] w-full flex-col bg-slate-200 lg:h-screen lg:w-[54%] xl:w-[55%]">
                         <div className="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-2">
                             <div className="ios-floating-glass flex items-center gap-1 rounded-2xl p-1.5">
                                 {(Object.keys(BASEMAPS) as Basemap[]).map(
@@ -860,8 +946,8 @@ export default function SpkIndex({
                                             onClick={() => setBasemap(key)}
                                             className={`cursor-pointer rounded-xl px-2.5 py-1.5 text-[11px] transition sm:px-3 sm:text-xs ${
                                                 basemap === key
-                                                    ? 'bg-[#facc15] font-bold text-[#090f1d] shadow-sm'
-                                                    : 'font-semibold text-slate-200 hover:bg-white/[0.12]'
+                                                    ? 'bg-blue-600 font-bold text-white shadow-sm'
+                                                    : 'font-semibold text-slate-700 hover:bg-slate-100'
                                             }`}
                                         >
                                             {BASEMAPS[key].label}
@@ -878,7 +964,7 @@ export default function SpkIndex({
                                 ).map((category) => (
                                     <span
                                         key={category}
-                                        className="flex items-center gap-1.5 text-slate-100"
+                                        className="flex items-center gap-1.5 text-slate-800"
                                     >
                                         <i
                                             className="inline-block h-2.5 w-2.5 rounded-full"
@@ -902,7 +988,7 @@ export default function SpkIndex({
                                 }
                                 title="Reset Peta Sulsel"
                                 aria-label="Reset Peta Sulsel"
-                                className="ios-floating-glass flex cursor-pointer items-center gap-1.5 rounded-2xl px-3 py-2 text-[11px] font-bold text-[#facc15] hover:-translate-y-0.5 xl:px-3.5 xl:text-xs"
+                                className="ios-floating-glass flex cursor-pointer items-center gap-1.5 rounded-2xl px-3 py-2 text-[11px] font-bold text-blue-600 hover:-translate-y-0.5 xl:px-3.5 xl:text-xs"
                             >
                                 <Compass className="h-3.5 w-3.5" />
                                 <span className="hidden xl:inline">
@@ -918,16 +1004,16 @@ export default function SpkIndex({
 
                         <div className="pointer-events-none absolute right-14 bottom-7 left-4 z-20 sm:bottom-4">
                             <div className="ios-floating-glass pointer-events-auto inline-flex max-w-full items-center gap-2.5 rounded-2xl px-4 py-2.5">
-                                <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#facc15] shadow-[0_0_8px_#facc15]" />
-                                <span className="truncate text-xs text-slate-100">
+                                <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-blue-600" />
+                                <span className="truncate text-xs text-slate-800">
                                     {selected ? (
                                         <>
                                             Terpilih:{' '}
-                                            <strong className="text-white">
+                                            <strong className="text-slate-900">
                                                 {selected.name}
                                             </strong>{' '}
                                             • Peringkat #{selected.rank} (Vi:{' '}
-                                            <strong className="text-[#facc15]">
+                                            <strong className="text-blue-600">
                                                 {fixed(selected.preference)}
                                             </strong>
                                             )

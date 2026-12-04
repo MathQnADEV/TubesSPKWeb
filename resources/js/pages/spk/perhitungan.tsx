@@ -34,16 +34,16 @@ function Section({
                 aria-busy="true"
                 aria-label={`Menghitung ${title}`}
             >
-                <div className="flex items-center gap-2 text-[11px] font-bold tracking-wider text-[#facc15] uppercase">
-                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#facc15]/25 border-t-[#facc15]" />
+                <div className="flex items-center gap-2 text-[11px] font-bold tracking-wider text-blue-600 uppercase">
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
                     {step} • menghitung…
                 </div>
-                <div className="mt-2 h-4 w-2/3 animate-pulse rounded-lg bg-white/[0.08]" />
+                <div className="mt-2 h-4 w-2/3 animate-pulse rounded-lg bg-slate-100" />
                 <div className="mt-4 space-y-2">
                     {[0, 1, 2, 3].map((line) => (
                         <div
                             key={line}
-                            className="h-6 animate-pulse rounded-lg bg-white/[0.05]"
+                            className="h-6 animate-pulse rounded-lg bg-slate-50"
                             style={{ animationDelay: `${line * 120}ms` }}
                         />
                     ))}
@@ -55,17 +55,19 @@ function Section({
     return (
         <section className="ios-glass-card spk-fade-in p-5">
             <div className="mb-3">
-                <span className="text-[11px] font-bold tracking-wider text-[#facc15] uppercase">
+                <span className="text-[11px] font-bold tracking-wider text-blue-600 uppercase">
                     {step}
                 </span>
-                <h2 className="text-base font-extrabold text-white">{title}</h2>
+                <h2 className="text-base font-extrabold text-slate-900">
+                    {title}
+                </h2>
                 {description && (
-                    <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
                         {description}
                     </p>
                 )}
             </div>
-            <p className="mb-1.5 text-[10px] text-slate-400 sm:hidden">
+            <p className="mb-1.5 text-[10px] text-slate-500 sm:hidden">
                 Geser tabel ke samping untuk melihat semua kolom →
             </p>
             <div className="custom-scrollbar overflow-x-auto">{children}</div>
@@ -143,13 +145,7 @@ export default function SpkPerhitungan({
             </Head>
 
             <div className="spk-root relative min-h-screen">
-                <SiteNav active="calculation" />
-
-                <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-                    <div className="absolute -top-24 -left-20 h-80 w-80 rounded-full bg-sky-500/20 blur-[95px]" />
-                    <div className="absolute top-1/3 right-[-60px] h-72 w-72 rounded-full bg-indigo-500/20 blur-[90px]" />
-                    <div className="absolute bottom-10 left-1/3 h-80 w-80 rounded-full bg-[#facc15]/10 blur-[100px]" />
-                </div>
+                <SiteNav active="calculation" variant="light" />
 
                 <div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-5 p-4 sm:p-6">
                     <header className="flex flex-wrap items-center justify-between gap-3">
@@ -161,17 +157,17 @@ export default function SpkPerhitungan({
                                         ...pairwiseQuery,
                                     },
                                 })}
-                                className="ios-floating-glass flex h-10 w-10 items-center justify-center rounded-2xl text-[#facc15]"
+                                className="ios-floating-glass flex h-10 w-10 items-center justify-center rounded-2xl text-blue-600"
                                 title="Kembali ke peta prioritas"
                             >
                                 <ArrowLeft className="h-5 w-5" />
                             </Link>
                             <div>
-                                <h1 className="flex items-center gap-2 text-base font-extrabold text-white">
-                                    <Calculator className="h-4 w-4 text-[#facc15]" />
+                                <h1 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+                                    <Calculator className="h-4 w-4 text-blue-600" />
                                     Rincian Perhitungan AHP-TOPSIS
                                 </h1>
-                                <p className="text-[11px] text-slate-400">
+                                <p className="text-[11px] text-slate-500">
                                     Prioritas mitigasi banjir kabupaten/kota
                                     Sulawesi Selatan • tahun {result.year} •{' '}
                                     {alternatives.length} alternatif
@@ -186,8 +182,8 @@ export default function SpkPerhitungan({
                                     onClick={() => changeYear(year)}
                                     className={`cursor-pointer rounded-full px-3 py-1 text-xs transition ${
                                         year === result.year
-                                            ? 'bg-[#facc15] font-bold text-[#090f1d]'
-                                            : 'border border-white/10 bg-white/[0.06] font-semibold text-slate-200 hover:bg-white/[0.14]'
+                                            ? 'bg-blue-600 font-bold text-white'
+                                            : 'border border-slate-200 bg-slate-50 font-semibold text-slate-700 hover:bg-slate-100'
                                     }`}
                                 >
                                     {year}
@@ -223,7 +219,7 @@ export default function SpkPerhitungan({
                                         >
                                             {criterion.code} {criterion.name}
                                             <br />
-                                            <span className="font-normal text-slate-400">
+                                            <span className="font-normal text-slate-500">
                                                 ({criterion.unit},{' '}
                                                 {criterion.type})
                                             </span>
@@ -246,7 +242,7 @@ export default function SpkPerhitungan({
                                                         codes[column],
                                                     ) ? (
                                                         <span
-                                                            className="text-rose-300"
+                                                            className="text-rose-700"
                                                             title="Data kosong, dihitung 0"
                                                         >
                                                             0*
@@ -264,7 +260,7 @@ export default function SpkPerhitungan({
                         {alternatives.some(
                             (alternative) => alternative.missing.length > 0,
                         ) && (
-                            <p className="mt-2 text-[11px] text-rose-300">
+                            <p className="mt-2 text-[11px] text-rose-700">
                                 * Data kriteria kosong pada tahun ini, dihitung
                                 sebagai 0.
                             </p>
@@ -327,7 +323,7 @@ export default function SpkPerhitungan({
                                         <td className="num">
                                             {fixed(ahp.row_sums[i])}
                                         </td>
-                                        <td className="num font-bold text-[#facc15]">
+                                        <td className="num font-bold text-blue-600">
                                             {fixed(ahp.weights[i])}
                                         </td>
                                     </tr>
@@ -381,18 +377,18 @@ export default function SpkPerhitungan({
                                         key={label}
                                         className="ios-metric-tile p-3"
                                     >
-                                        <div className="text-[10px] text-slate-400">
+                                        <div className="text-[10px] text-slate-500">
                                             {label}
                                         </div>
-                                        <div className="text-sm font-bold text-white">
+                                        <div className="text-sm font-bold text-slate-900">
                                             {value}
                                         </div>
                                     </div>
                                 ))}
                                 <div
-                                    className={`ios-metric-tile p-3 ${ahp.consistent ? 'text-emerald-300' : 'text-rose-300'}`}
+                                    className={`ios-metric-tile p-3 ${ahp.consistent ? 'text-emerald-700' : 'text-rose-700'}`}
                                 >
-                                    <div className="text-[10px] text-slate-400">
+                                    <div className="text-[10px] text-slate-500">
                                         Keputusan
                                     </div>
                                     <div className="text-sm font-bold">
@@ -503,7 +499,7 @@ export default function SpkPerhitungan({
                             <tbody>
                                 {ranked.map((alternative) => (
                                     <tr key={alternative.name}>
-                                        <td className="font-bold text-[#facc15]">
+                                        <td className="font-bold text-blue-600">
                                             {alternative.rank}
                                         </td>
                                         <td>{alternative.name}</td>
@@ -517,7 +513,7 @@ export default function SpkPerhitungan({
                                                 alternative.distance_negative,
                                             )}
                                         </td>
-                                        <td className="num font-bold text-white">
+                                        <td className="num font-bold text-slate-900">
                                             {fixed(alternative.preference)}
                                         </td>
                                         <td>

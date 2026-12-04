@@ -4,15 +4,15 @@ export const CATEGORY_STYLES: Record<Category, { hex: string; badge: string }> =
     {
         Tinggi: {
             hex: '#F43F5E',
-            badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+            badge: 'bg-rose-50 text-rose-700 border-rose-200',
         },
         Sedang: {
             hex: '#FB923C',
-            badge: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
+            badge: 'bg-orange-50 text-orange-700 border-orange-200',
         },
         Rendah: {
             hex: '#10B981',
-            badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+            badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         },
     };
 

@@ -101,23 +101,23 @@ export function CalculationProgress() {
 
     return (
         <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-[#090f1d]/70 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-sm"
             role="status"
             aria-live="polite"
             style={{ fontFamily: 'Inter, sans-serif' }}
         >
-            <div className="ios-glass-card w-full max-w-sm p-5 text-slate-100">
+            <div className="ios-glass-card w-full max-w-sm p-5 text-slate-800">
                 <div className="flex items-center justify-between gap-3">
-                    <div className="text-sm font-extrabold text-white">
+                    <div className="text-sm font-extrabold text-slate-900">
                         {complete ? 'Perhitungan selesai' : `${title}…`}
                     </div>
-                    <span className="text-[11px] font-bold text-[#facc15] tabular-nums">
+                    <span className="text-[11px] font-bold text-blue-600 tabular-nums">
                         {progress}%
                     </span>
                 </div>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
                     <div
-                        className="h-full rounded-full bg-gradient-to-r from-sky-400 to-[#facc15] transition-[width] duration-200 ease-out"
+                        className="h-full rounded-full bg-gradient-to-r from-sky-400 to-blue-600 transition-[width] duration-200 ease-out"
                         style={{ width: `${progress}%` }}
                     />
                 </div>
@@ -139,10 +139,10 @@ export function CalculationProgress() {
                                 <span
                                     className={
                                         state === 'pending'
-                                            ? 'text-slate-500'
+                                            ? 'text-slate-400'
                                             : state === 'active'
-                                              ? 'font-semibold text-white'
-                                              : 'text-slate-300'
+                                              ? 'font-semibold text-slate-900'
+                                              : 'text-slate-600'
                                     }
                                 >
                                     {label}
@@ -165,7 +165,7 @@ function StepIcon({
 }) {
     if (state === 'done') {
         return (
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
                 <Check className="h-3 w-3" />
             </span>
         );
@@ -174,8 +174,8 @@ function StepIcon({
     if (state === 'active') {
         return (
             <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
-                <span className="absolute inset-0 animate-spin rounded-full border-2 border-[#facc15]/25 border-t-[#facc15]" />
-                <span className="text-[9px] font-extrabold text-[#facc15]">
+                <span className="absolute inset-0 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
+                <span className="text-[9px] font-extrabold text-blue-600">
                     {children}
                 </span>
             </span>
@@ -183,7 +183,7 @@ function StepIcon({
     }
 
     return (
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/15 text-[9px] font-bold text-slate-500">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-200 text-[9px] font-bold text-slate-400">
             {children}
         </span>
     );

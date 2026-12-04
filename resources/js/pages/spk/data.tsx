@@ -112,8 +112,8 @@ function Card({
 }) {
     return (
         <section className="ios-glass-card p-5">
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-                <span className="text-[#facc15]">{icon}</span>
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
+                <span className="text-blue-600">{icon}</span>
                 {title}
             </h2>
             {children}
@@ -180,13 +180,7 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
             </Head>
 
             <div className="spk-root relative min-h-screen">
-                <SiteNav active="data" />
-
-                <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-                    <div className="absolute -top-24 -left-20 h-80 w-80 rounded-full bg-sky-500/20 blur-[95px]" />
-                    <div className="absolute top-1/3 right-[-60px] h-72 w-72 rounded-full bg-indigo-500/20 blur-[90px]" />
-                    <div className="absolute bottom-10 left-1/3 h-80 w-80 rounded-full bg-[#facc15]/10 blur-[100px]" />
-                </div>
+                <SiteNav active="data" variant="light" />
 
                 <div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-5 p-4 sm:p-6">
                     <header className="flex flex-wrap items-center justify-between gap-3">
@@ -195,17 +189,17 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                 href={priorityDashboard.url({
                                     query: { tahun: year },
                                 })}
-                                className="ios-floating-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[#facc15]"
+                                className="ios-floating-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-blue-600"
                                 title="Kembali ke peta prioritas"
                             >
                                 <ArrowLeft className="h-5 w-5" />
                             </Link>
                             <div>
-                                <h1 className="flex items-center gap-2 text-base font-extrabold text-white">
-                                    <ClipboardPen className="h-4 w-4 text-[#facc15]" />
+                                <h1 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+                                    <ClipboardPen className="h-4 w-4 text-blue-600" />
                                     Input Data Kejadian Banjir
                                 </h1>
-                                <p className="text-[11px] text-slate-400">
+                                <p className="text-[11px] text-slate-500">
                                     Gabungan DIBI BNPB • NASA POWER • BPS •
                                     tahun {year}
                                 </p>
@@ -224,8 +218,8 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                     }
                                     className={`flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs transition ${
                                         option === year
-                                            ? 'bg-[#facc15] font-bold text-[#090f1d]'
-                                            : 'border border-white/10 bg-white/[0.06] font-semibold text-slate-200 hover:bg-white/[0.14]'
+                                            ? 'bg-blue-600 font-bold text-white'
+                                            : 'border border-slate-200 bg-slate-50 font-semibold text-slate-700 hover:bg-slate-100'
                                     }`}
                                 >
                                     {option <= dataEntry.lockedThroughYear && (
@@ -243,7 +237,7 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                 title="Unggah CSV untuk digabung"
                                 icon={<FileSpreadsheet className="h-4 w-4" />}
                             >
-                                <ol className="mb-3 grid grid-cols-2 gap-1.5 text-[10px] text-slate-300 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+                                <ol className="mb-3 grid grid-cols-2 gap-1.5 text-[10px] text-slate-600 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
                                     {[
                                         'Unduh template',
                                         'Isi di Excel',
@@ -252,9 +246,9 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                     ].map((step, index) => (
                                         <li
                                             key={step}
-                                            className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-1.5"
+                                            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5"
                                         >
-                                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#facc15] text-[9px] font-extrabold text-[#090f1d]">
+                                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[9px] font-extrabold text-white">
                                                 {index + 1}
                                             </span>
                                             {step}
@@ -264,7 +258,7 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                 <a
                                     href={template.url()}
                                     download
-                                    className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#facc15]/40 bg-[#facc15]/10 px-3 py-2 text-xs font-bold text-[#facc15] transition hover:bg-[#facc15]/20"
+                                    className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-600 transition hover:bg-blue-100"
                                 >
                                     <Download className="h-3.5 w-3.5" />
                                     Unduh template CSV
@@ -279,25 +273,25 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                     onDrop={onDrop}
                                     className={`group flex cursor-pointer flex-col items-center gap-2.5 rounded-2xl border border-dashed p-5 text-center transition-all duration-300 ${
                                         isDragging
-                                            ? 'border-[#facc15] bg-[#131f38]'
-                                            : 'border-white/20 bg-white/[0.03] hover:border-[#facc15]/70 hover:bg-white/[0.08]'
+                                            ? 'border-blue-500 bg-blue-50'
+                                            : 'border-slate-300 bg-slate-50 hover:border-blue-300 hover:bg-slate-100'
                                     }`}
                                 >
-                                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#facc15]/30 bg-[#facc15]/15 text-[#facc15] transition group-hover:bg-[#facc15]/25">
+                                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-600 transition group-hover:bg-blue-100">
                                         <FileSpreadsheet className="h-5 w-5" />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-semibold text-slate-100">
+                                        <p className="text-sm font-semibold text-slate-800">
                                             {uploadForm.processing
                                                 ? 'Menggabungkan data...'
                                                 : 'Seret file .csv ke sini'}
                                         </p>
-                                        <p className="mt-0.5 text-[11px] text-slate-400">
+                                        <p className="mt-0.5 text-[11px] text-slate-500">
                                             Format sama dengan
                                             banjir_sulawesi_selatan_event.csv
                                         </p>
                                     </div>
-                                    <span className="rounded-xl bg-[#facc15] px-3.5 py-2 text-xs font-bold text-[#090f1d] shadow-md transition group-hover:bg-yellow-300">
+                                    <span className="rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-md transition group-hover:bg-yellow-300">
                                         Pilih File
                                     </span>
                                     <input
@@ -308,10 +302,10 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                         onChange={onFileChange}
                                     />
                                 </label>
-                                <ul className="mt-3 space-y-1 text-[11px] leading-relaxed text-slate-300">
+                                <ul className="mt-3 space-y-1 text-[11px] leading-relaxed text-slate-600">
                                     <li>
                                         • Hanya baris tahun{' '}
-                                        <strong className="text-white">
+                                        <strong className="text-slate-900">
                                             {dataEntry.editableYears.length > 0
                                                 ? dataEntry.editableYears.join(
                                                       ', ',
@@ -338,17 +332,17 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                         ditolak.
                                     </li>
                                 </ul>
-                                <details className="group mt-3 rounded-2xl border border-white/10 bg-white/[0.03]">
-                                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-[11px] font-semibold text-slate-200">
+                                <details className="group mt-3 rounded-2xl border border-slate-200 bg-slate-50">
+                                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-[11px] font-semibold text-slate-700">
                                         <span className="flex items-center gap-1.5">
-                                            <Lock className="h-3.5 w-3.5 text-[#facc15]" />
+                                            <Lock className="h-3.5 w-3.5 text-blue-600" />
                                             Kolom template (terkunci, 16 kolom)
                                         </span>
-                                        <ChevronDown className="h-3.5 w-3.5 text-slate-400 transition group-open:rotate-180" />
+                                        <ChevronDown className="h-3.5 w-3.5 text-slate-500 transition group-open:rotate-180" />
                                     </summary>
                                     <div className="custom-scrollbar overflow-x-auto px-3 pb-3">
                                         <table className="w-full text-left text-[10px]">
-                                            <thead className="text-slate-400">
+                                            <thead className="text-slate-500">
                                                 <tr>
                                                     <th className="py-1 pr-2 font-semibold">
                                                         Kolom
@@ -361,14 +355,14 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                                     </th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="text-slate-200">
+                                            <tbody className="text-slate-700">
                                                 {TEMPLATE_COLUMNS.map(
                                                     (column) => (
                                                         <tr
                                                             key={column.name}
-                                                            className="border-t border-white/10 align-top"
+                                                            className="border-t border-slate-200 align-top"
                                                         >
-                                                            <td className="py-1.5 pr-2 font-mono text-[10px] break-words text-white">
+                                                            <td className="py-1.5 pr-2 font-mono text-[10px] break-words text-slate-900">
                                                                 {column.name}
                                                             </td>
                                                             <td className="py-1.5 pr-2">
@@ -377,11 +371,11 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                                                         column.role.startsWith(
                                                                             'C',
                                                                         )
-                                                                            ? 'bg-[#facc15]/15 text-[#facc15]'
+                                                                            ? 'bg-blue-50 text-blue-600'
                                                                             : column.role ===
                                                                                 'Wajib'
-                                                                              ? 'bg-sky-400/15 text-sky-200'
-                                                                              : 'bg-white/[0.06] text-slate-300'
+                                                                              ? 'bg-sky-50 text-sky-700'
+                                                                              : 'bg-slate-50 text-slate-600'
                                                                     }`}
                                                                 >
                                                                     {
@@ -391,7 +385,7 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                                             </td>
                                                             <td className="py-1.5">
                                                                 {column.example}
-                                                                <div className="text-slate-500">
+                                                                <div className="text-slate-400">
                                                                     {
                                                                         column.source
                                                                     }
@@ -402,7 +396,7 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                                 )}
                                             </tbody>
                                         </table>
-                                        <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
+                                        <p className="mt-2 text-[10px] leading-relaxed text-slate-500">
                                             C1 (frekuensi kejadian) tidak punya
                                             kolom sendiri: dihitung dari jumlah
                                             baris kejadian tiap kabupaten/kota.
@@ -422,13 +416,13 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                                 key={code}
                                                 className="flex items-center gap-2 text-[11px]"
                                             >
-                                                <span className="flex h-6 w-8 shrink-0 items-center justify-center rounded-lg bg-[#facc15]/15 text-[10px] font-extrabold text-[#facc15]">
+                                                <span className="flex h-6 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[10px] font-extrabold text-blue-600">
                                                     {code}
                                                 </span>
-                                                <span className="min-w-0 flex-1 text-slate-200">
+                                                <span className="min-w-0 flex-1 text-slate-700">
                                                     {source.label}
                                                 </span>
-                                                <span className="shrink-0 text-[10px] text-slate-400">
+                                                <span className="shrink-0 text-[10px] text-slate-500">
                                                     {source.source}
                                                 </span>
                                             </li>
@@ -442,12 +436,12 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                             href={source.url}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="block rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-[#facc15]/40 hover:bg-white/[0.06]"
+                                            className="block rounded-2xl border border-slate-200 bg-slate-50 p-3 transition hover:border-blue-300 hover:bg-slate-50"
                                         >
-                                            <div className="flex items-center justify-between gap-2 text-xs font-bold text-white">
+                                            <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-900">
                                                 <span>
                                                     {source.name}{' '}
-                                                    <span className="font-semibold text-[#facc15]">
+                                                    <span className="font-semibold text-blue-600">
                                                         (
                                                         {source.criteria.join(
                                                             ', ',
@@ -455,15 +449,15 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                                         )
                                                     </span>
                                                 </span>
-                                                <ExternalLink className="h-3 w-3 text-slate-400" />
+                                                <ExternalLink className="h-3 w-3 text-slate-500" />
                                             </div>
-                                            <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+                                            <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
                                                 {source.description}
                                             </p>
                                         </a>
                                     ))}
                                 </div>
-                                <p className="mt-2 text-[10px] text-slate-400">
+                                <p className="mt-2 text-[10px] text-slate-500">
                                     Kelima kriteria bersifat benefit dan tidak
                                     bisa ditambah atau diubah.
                                 </p>
@@ -473,7 +467,7 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                 title="Reset data"
                                 icon={<RotateCcw className="h-4 w-4" />}
                             >
-                                <p className="mb-3 text-[11px] leading-relaxed text-slate-300">
+                                <p className="mb-3 text-[11px] leading-relaxed text-slate-600">
                                     Kembalikan seluruh data ke dataset bawaan
                                     (banjir_sulawesi_selatan_event.csv). Data
                                     yang diinput manual atau lewat CSV akan
@@ -482,7 +476,7 @@ export default function SpkData({ years, year, dataEntry }: SpkDataProps) {
                                 <button
                                     type="button"
                                     onClick={resetData}
-                                    className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] font-semibold text-rose-300 transition hover:bg-rose-500/25"
+                                    className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100"
                                 >
                                     <RotateCcw className="h-3.5 w-3.5" />
                                     Reset ke data bawaan

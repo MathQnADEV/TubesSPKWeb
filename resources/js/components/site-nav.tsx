@@ -59,7 +59,11 @@ export function SiteNav({
 }) {
     const [open, setOpen] = useState(false);
     const light = variant === 'light';
-    const links = light ? LINKS.filter((link) => link.key !== 'home') : LINKS;
+    const onLanding = active === 'home';
+    const links =
+        light && onLanding
+            ? LINKS.filter((link) => link.key !== 'home')
+            : LINKS;
 
     return (
         <nav
@@ -107,7 +111,14 @@ export function SiteNav({
                             <Link
                                 key={key}
                                 href={href()}
-                                className="text-sm font-medium text-slate-600 transition hover:text-slate-900"
+                                className={`text-sm transition ${
+                                    active === key
+                                        ? 'font-semibold text-blue-700'
+                                        : 'font-medium text-slate-600 hover:text-slate-900'
+                                }`}
+                                aria-current={
+                                    active === key ? 'page' : undefined
+                                }
                             >
                                 {label}
                             </Link>
@@ -129,7 +140,7 @@ export function SiteNav({
                 </div>
 
                 <div className="flex items-center gap-2">
-                    {light && (
+                    {light && onLanding && (
                         <Link
                             href={priorityDashboard.url()}
                             className="hidden items-center gap-1.5 rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_6px_20px_-6px_rgba(37,99,235,0.7)] transition hover:bg-blue-700 sm:flex"

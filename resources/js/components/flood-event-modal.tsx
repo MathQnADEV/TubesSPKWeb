@@ -49,7 +49,7 @@ export type ModalMode =
 const MAX_ROWS = 100;
 
 const INPUT_CLASS =
-    'w-full rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-base text-slate-100 placeholder-slate-500 [color-scheme:dark] focus:border-[#facc15]/60 focus:outline-none sm:text-xs';
+    'w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-base text-slate-800 placeholder-slate-500 focus:border-blue-300 focus:outline-none sm:text-xs';
 
 const VICTIM_FIELDS: { name: FieldName; label: string }[] = [
     { name: 'rumah_rusak', label: 'Rumah rusak' },
@@ -268,35 +268,35 @@ export function FloodEventModal({
             onOpenChange={(open) => !open && onClose()}
         >
             <DialogContent
-                className="custom-scrollbar max-h-[92vh] overflow-y-auto rounded-3xl border-white/15 bg-[#0f1a2e]/95 p-4 text-slate-100 shadow-2xl backdrop-blur-xl sm:max-w-5xl sm:p-6 [&>button]:text-slate-300"
+                className="custom-scrollbar max-h-[92vh] overflow-y-auto rounded-3xl border-slate-200 bg-white p-4 text-slate-800 shadow-2xl backdrop-blur-xl sm:max-w-5xl sm:p-6 [&>button]:text-slate-600"
                 style={{ fontFamily: 'Inter, sans-serif' }}
             >
                 <form onSubmit={submit} className="space-y-4">
                     <div className="pr-6">
-                        <DialogTitle className="text-base font-extrabold text-white">
+                        <DialogTitle className="text-base font-extrabold text-slate-900">
                             {isEdit
                                 ? 'Ubah kejadian banjir'
                                 : 'Input manual kejadian banjir'}
                         </DialogTitle>
-                        <DialogDescription className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                        <DialogDescription className="mt-1 text-[11px] leading-relaxed text-slate-500">
                             {isEdit
                                 ? 'Ubah isian lalu simpan. Ranking dihitung ulang otomatis.'
                                 : `Isi satu atau banyak baris (maksimal ${MAX_ROWS}). Satu baris = satu kejadian banjir.`}
                         </DialogDescription>
                     </div>
 
-                    <div className="flex items-start gap-2 rounded-2xl border border-[#facc15]/25 bg-[#facc15]/[0.06] p-3 text-[11px] leading-relaxed text-slate-300">
-                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#facc15]" />
+                    <div className="flex items-start gap-2 rounded-2xl border border-blue-200 bg-blue-50 p-3 text-[11px] leading-relaxed text-slate-600">
+                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" />
                         <span>
                             Kriteria terkunci.{' '}
-                            <strong className="text-white">C1</strong> dihitung
-                            otomatis dari jumlah baris kejadian,{' '}
-                            <strong className="text-white">C2–C3</strong> dari
-                            catatan DIBI BNPB,{' '}
-                            <strong className="text-white">C4</strong> dari NASA
-                            POWER (bisa ditarik otomatis), dan{' '}
-                            <strong className="text-white">C5</strong> terisi
-                            sendiri dari data BPS.
+                            <strong className="text-slate-900">C1</strong>{' '}
+                            dihitung otomatis dari jumlah baris kejadian,{' '}
+                            <strong className="text-slate-900">C2–C3</strong>{' '}
+                            dari catatan DIBI BNPB,{' '}
+                            <strong className="text-slate-900">C4</strong> dari
+                            NASA POWER (bisa ditarik otomatis), dan{' '}
+                            <strong className="text-slate-900">C5</strong>{' '}
+                            terisi sendiri dari data BPS.
                         </span>
                     </div>
 
@@ -304,11 +304,11 @@ export function FloodEventModal({
                         {rows.map((row, index) => (
                             <div
                                 key={index}
-                                className="rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+                                className="rounded-2xl border border-slate-200 bg-slate-50 p-3"
                             >
                                 <div className="mb-2.5 flex items-center justify-between gap-2">
-                                    <span className="flex items-center gap-2 text-xs font-bold text-white">
-                                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#facc15] text-[11px] font-extrabold text-[#090f1d]">
+                                    <span className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-600 text-[11px] font-extrabold text-white">
                                             {index + 1}
                                         </span>
                                         Kejadian {index + 1}
@@ -497,7 +497,7 @@ export function FloodEventModal({
                                                     pullRainfall(index)
                                                 }
                                                 disabled={fetchingRow !== null}
-                                                className="flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-sky-400/40 bg-sky-400/15 px-2 text-[11px] font-bold text-sky-200 transition hover:bg-sky-400/25 disabled:cursor-wait disabled:opacity-60"
+                                                className="flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100 disabled:cursor-wait disabled:opacity-60"
                                                 title="Tarik curah hujan harian NASA POWER pada tanggal & kabupaten ini"
                                             >
                                                 <CloudDownload className="h-3.5 w-3.5" />
@@ -508,8 +508,8 @@ export function FloodEventModal({
                                         </div>
                                     </Field>
                                     <Field label="C5 • Penduduk BPS (ribu jiwa)">
-                                        <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-base text-slate-300 sm:text-xs">
-                                            <Lock className="h-3 w-3 shrink-0 text-slate-500" />
+                                        <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-base text-slate-600 sm:text-xs">
+                                            <Lock className="h-3 w-3 shrink-0 text-slate-400" />
                                             {row.jumlah_penduduk_ribu
                                                 ? formatNumber(
                                                       Number(
@@ -523,7 +523,7 @@ export function FloodEventModal({
                                 </div>
 
                                 <details className="group mt-2.5">
-                                    <summary className="flex cursor-pointer list-none items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-slate-200">
+                                    <summary className="flex cursor-pointer list-none items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-700">
                                         <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
                                         Data tambahan DIBI (opsional): kode,
                                         korban, rumah rusak
@@ -584,7 +584,7 @@ export function FloodEventModal({
 
                     {typeof (form.errors as Record<string, string>).rows ===
                         'string' && (
-                        <p className="text-[11px] text-rose-300">
+                        <p className="text-[11px] text-rose-700">
                             {(form.errors as Record<string, string>).rows}
                         </p>
                     )}
@@ -595,7 +595,7 @@ export function FloodEventModal({
                                 type="button"
                                 onClick={() => addRow()}
                                 disabled={rows.length >= MAX_ROWS}
-                                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-white/[0.12] disabled:opacity-40"
+                                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-40"
                             >
                                 <Plus className="h-3.5 w-3.5" />
                                 Tambah baris
@@ -607,14 +607,14 @@ export function FloodEventModal({
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="flex-1 cursor-pointer rounded-xl border border-white/10 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[0.14] sm:flex-none"
+                                className="flex-1 cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:flex-none"
                             >
                                 Batal
                             </button>
                             <button
                                 type="submit"
                                 disabled={form.processing}
-                                className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#facc15] px-4 py-2 text-xs font-bold text-[#090f1d] hover:bg-yellow-300 disabled:opacity-60 sm:flex-none"
+                                className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60 sm:flex-none"
                             >
                                 <Save className="h-3.5 w-3.5" />
                                 {form.processing
@@ -642,12 +642,12 @@ function Field({
 }) {
     return (
         <label className="block min-w-0">
-            <span className="mb-1 block text-[10px] text-slate-400">
+            <span className="mb-1 block text-[10px] text-slate-500">
                 {label}
             </span>
             {children}
             {error && (
-                <span className="mt-1 block text-[10px] text-rose-300">
+                <span className="mt-1 block text-[10px] text-rose-700">
                     {error}
                 </span>
             )}
@@ -677,8 +677,8 @@ function IconButton({
             disabled={disabled}
             className={`cursor-pointer rounded-lg border p-1.5 transition disabled:cursor-not-allowed disabled:opacity-30 ${
                 danger
-                    ? 'border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/25'
-                    : 'border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/[0.14]'
+                    ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
             }`}
         >
             {children}

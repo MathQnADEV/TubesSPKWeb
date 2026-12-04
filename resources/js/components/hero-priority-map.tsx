@@ -5,9 +5,12 @@ import AppLogoIcon from '@/components/app-logo-icon';
 import type {
     LeafletLayerGroup,
     LeafletMap,
+    LeafletPath,
     LeafletStatic,
+    PathStyle,
 } from '@/lib/leaflet';
 import { loadLeaflet } from '@/lib/leaflet';
+import { GEO_ATTRIBUTION, loadSulselGeo } from '@/lib/sulsel-geo';
 import {
     CATEGORY_STYLES,
     escapeHtml,
@@ -23,7 +26,7 @@ type Weight = { code: string; name: string; weight: number };
 const STEPS = [
     {
         label: 'Data kejadian',
-        hint: 'Ukuran area = jumlah kejadian banjir (DIBI BNPB).',
+        hint: 'Warna makin pekat = makin banyak kejadian banjir (DIBI BNPB).',
     },
     {
         label: 'Bobot AHP',
@@ -45,20 +48,44 @@ const NEUTRAL = '#38bdf8';
 const FILTERS: ('ALL' | Category)[] = ['ALL', 'Tinggi', 'Sedang', 'Rendah'];
 const CRITERIA_SHORT = ['Kejadian', 'Rumah', 'Fasum', 'Hujan', 'Penduduk'];
 
-function markerSize(region: LandingRegion, step: number): number {
+/** Gaya poligon wilayah untuk tiap tahap tur. */
+function polygonStyle(
+    region: LandingRegion | null,
+    step: number,
+    isSelected: boolean,
+    maxEvents: number,
+): PathStyle {
+    if (!region) {
+        return {
+            color: '#ffffff',
+            weight: 1,
+            opacity: 0.45,
+            fillColor: '#94a3b8',
+            fillOpacity: 0.06,
+        };
+    }
+
+    let fillColor = '#60a5fa';
+    let fillOpacity = 0.3;
+
     if (step === 0) {
-        return Math.min(18 + region.values[0] * 4, 84);
+        fillColor = NEUTRAL;
+        fillOpacity = 0.15 + 0.6 * (region.values[0] / Math.max(maxEvents, 1));
+    } else if (step === 2) {
+        fillColor = CATEGORY_STYLES[region.category].hex;
+        fillOpacity = 0.18 + 0.6 * region.preference;
+    } else if (step === 3) {
+        fillColor = CATEGORY_STYLES[region.category].hex;
+        fillOpacity = 0.55;
     }
 
-    if (step === 1) {
-        return 26;
-    }
-
-    return 22 + region.preference * 70;
-}
-
-function markerColor(region: LandingRegion, step: number): string {
-    return step < 2 ? NEUTRAL : CATEGORY_STYLES[region.category].hex;
+    return {
+        color: '#ffffff',
+        weight: isSelected ? 3.5 : 1.2,
+        opacity: isSelected ? 1 : 0.85,
+        fillColor,
+        fillOpacity: Math.min(fillOpacity + (isSelected ? 0.15 : 0), 0.85),
+    };
 }
 
 function markerLabel(region: LandingRegion, step: number): string {
@@ -94,6 +121,9 @@ export function HeroPriorityMap({
     const mapElement = useRef<HTMLDivElement>(null);
     const mapRef = useRef<LeafletMap | null>(null);
     const groupRef = useRef<LeafletGroupRef>(null);
+    const polygonsRef = useRef<Map<string, LeafletPath>>(new Map());
+    const styleRef = useRef<(name: string) => PathStyle>(() => ({}));
+    const [polygonsReady, setPolygonsReady] = useState(false);
     const [leaflet, setLeaflet] = useState<LeafletStatic | null>(null);
     const [step, setStep] = useState(0);
     const [cycle, setCycle] = useState(0);
@@ -120,6 +150,14 @@ export function HeroPriorityMap({
             region.lng !== null &&
             (filter === 'ALL' || region.category === filter),
     );
+    const maxEvents = mostEvents[0]?.values[0] ?? 1;
+
+    // Gaya terbaru tiap wilayah, dipakai poligon (juga saat hover selesai).
+    styleRef.current = (name: string) => {
+        const region = visible.find((item) => item.name === name) ?? null;
+
+        return polygonStyle(region, step, name === selectedName, maxEvents);
+    };
     const suggestions = query.trim()
         ? regions
               .filter((region) =>
@@ -157,6 +195,10 @@ export function HeroPriorityMap({
         setSearchOpen(false);
         flyTo(region);
     };
+    const regionsRef = useRef(regions);
+    const selectRef = useRef(selectRegion);
+    regionsRef.current = visible;
+    selectRef.current = selectRegion;
 
     // Muat Leaflet + peta satelit sekali.
     useEffect(() => {
@@ -190,13 +232,58 @@ export function HeroPriorityMap({
                 ).addTo(map);
                 L.tileLayer(
                     'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-                    { attribution: '', maxZoom: 18 },
+                    { attribution: GEO_ATTRIBUTION, maxZoom: 18 },
                 ).addTo(map);
                 L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-                groupRef.current = L.layerGroup().addTo(map);
                 mapRef.current = map;
                 setLeaflet(L);
+
+                loadSulselGeo()
+                    .then((geo) => {
+                        if (cancelled || mapRef.current !== map) {
+                            return;
+                        }
+
+                        geo.features.forEach((feature) => {
+                            const name = feature.properties.name;
+                            const layer = L.geoJSON(feature, {
+                                style: styleRef.current(name),
+                            })
+                                .on('click', () => {
+                                    const region = regionsRef.current.find(
+                                        (item) => item.name === name,
+                                    );
+
+                                    if (region) {
+                                        selectRef.current(region);
+                                    }
+                                })
+                                .on('mouseover', () => {
+                                    if (
+                                        regionsRef.current.some(
+                                            (item) => item.name === name,
+                                        )
+                                    ) {
+                                        layer.setStyle({
+                                            weight: 3,
+                                            opacity: 1,
+                                        });
+                                    }
+                                })
+                                .on('mouseout', () =>
+                                    layer.setStyle(styleRef.current(name)),
+                                );
+
+                            layer.addTo(map);
+                            polygonsRef.current.set(name, layer);
+                        });
+
+                        // Label di atas poligon.
+                        groupRef.current = L.layerGroup().addTo(map);
+                        setPolygonsReady(true);
+                    })
+                    .catch(() => undefined);
                 window.setTimeout(() => map.invalidateSize(), 150);
             })
             .catch(() => undefined);
@@ -206,33 +293,41 @@ export function HeroPriorityMap({
             mapRef.current?.remove();
             mapRef.current = null;
             groupRef.current = null;
+            polygonsRef.current.clear();
         };
     }, []);
 
-    // Gambar ulang area wilayah setiap kali tahap, filter, atau pilihan berubah.
+    // Perbarui warna poligon dan label setiap kali tahap, filter, atau pilihan berubah.
     useEffect(() => {
         const group = groupRef.current;
 
-        if (!leaflet || !group) {
+        if (!leaflet || !group || !polygonsReady) {
             return;
         }
+
+        polygonsRef.current.forEach((layer, name) => {
+            layer.setStyle(styleRef.current(name));
+        });
+        polygonsRef.current.get(selectedName ?? '')?.bringToFront();
 
         group.clearLayers();
 
         visible.forEach((region) => {
-            const size = markerSize(region, step);
-            const color = markerColor(region, step);
             const isSelected = region.name === selectedName;
-            const showLabel = isSelected || labelled.has(region.name);
 
+            if (!isSelected && !labelled.has(region.name)) {
+                return;
+            }
+
+            const color =
+                step < 2 ? NEUTRAL : CATEGORY_STYLES[region.category].hex;
             const icon = leaflet.divIcon({
                 className: 'hpm-icon',
-                iconSize: [size, size],
-                iconAnchor: [size / 2, size / 2],
-                html: `<div class="hpm-marker${isSelected ? ' is-selected' : ''}" style="--c:${color};width:${size}px;height:${size}px">
-                    ${isSelected ? '<span class="hpm-pulse"></span>' : ''}
-                    <span class="hpm-area"></span>
-                    ${showLabel ? `<span class="hpm-label${isSelected ? ' is-selected' : ''}">${escapeHtml(markerLabel(region, step))}</span>` : ''}
+                iconSize: [0, 0],
+                iconAnchor: [0, 0],
+                html: `<div class="hpm-tag" style="--c:${color}">
+                    ${isSelected ? '<span class="hpm-dot"></span>' : ''}
+                    <span class="hpm-label${isSelected ? ' is-selected' : ''}">${escapeHtml(markerLabel(region, step))}</span>
                 </div>`,
             });
 
@@ -242,7 +337,7 @@ export function HeroPriorityMap({
                 .addTo(group);
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [leaflet, step, filter, selectedName, labelled]);
+    }, [leaflet, polygonsReady, step, filter, selectedName, labelled]);
 
     // Tur otomatis: ganti tahap tiap STEP_MS dan sorot wilayah yang relevan.
     useEffect(() => {

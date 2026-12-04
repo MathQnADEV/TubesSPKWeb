@@ -47,23 +47,23 @@ export function FloodEventPanel({
         <div className="space-y-3">
             {/* Status periode input */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <span className="font-semibold text-slate-200">
+                <span className="font-semibold text-slate-700">
                     Data Kejadian {year} ({dataEntry.events.length})
                 </span>
                 {dataEntry.yearEditable ? (
-                    <span className="flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-bold text-emerald-300">
+                    <span className="flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-700">
                         <LockOpen className="h-3 w-3" />
                         Terbuka s/d {deadlines[year]}
                     </span>
                 ) : (
-                    <span className="flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 font-bold text-slate-300">
+                    <span className="flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-bold text-slate-600">
                         <Lock className="h-3 w-3" />
                         Terkunci
                     </span>
                 )}
             </div>
 
-            <p className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-[11px] leading-relaxed text-slate-300">
+            <p className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
                 {dataEntry.yearEditable
                     ? `Data ${year} masih dapat ditambah, diubah, dan dihapus. `
                     : `${dataEntry.lockMessage} `}
@@ -79,7 +79,7 @@ export function FloodEventPanel({
                 type="button"
                 onClick={() => setModal({ type: 'new' })}
                 disabled={!canAdd}
-                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#facc15] px-3 py-2.5 text-xs font-bold text-[#090f1d] transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
                 <Plus className="h-3.5 w-3.5" />
                 Input manual (satu atau banyak kejadian)
@@ -88,7 +88,7 @@ export function FloodEventPanel({
             {/* Daftar kejadian tahun terpilih */}
             <div className="custom-scrollbar max-h-[34rem] space-y-1.5 overflow-y-auto pr-1">
                 {dataEntry.events.length === 0 && (
-                    <p className="py-3 text-center text-[11px] text-slate-400">
+                    <p className="py-3 text-center text-[11px] text-slate-500">
                         Belum ada kejadian banjir tercatat untuk tahun {year}.
                     </p>
                 )}
@@ -98,11 +98,11 @@ export function FloodEventPanel({
                         className="ios-metric-tile flex items-center justify-between gap-2 p-2.5 text-[11px]"
                     >
                         <div className="min-w-0">
-                            <div className="truncate font-semibold text-white">
+                            <div className="truncate font-semibold text-slate-900">
                                 {formatDate(event.tanggal_kejadian)} •{' '}
                                 {shortRegionName(event.kabupaten)}
                             </div>
-                            <div className="truncate text-[10px] text-slate-400">
+                            <div className="truncate text-[10px] text-slate-500">
                                 {formatNumber(event.rumah_terendam ?? 0)} rumah
                                 terendam •{' '}
                                 {formatNumber(event.fasum_rusak ?? 0)} fasum •{' '}
@@ -121,7 +121,7 @@ export function FloodEventPanel({
                                     onClick={() =>
                                         setModal({ type: 'edit', event })
                                     }
-                                    className="cursor-pointer rounded-lg border border-white/10 bg-white/[0.06] p-1.5 text-slate-200 hover:bg-white/[0.14]"
+                                    className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-700 hover:bg-slate-100"
                                     title="Ubah kejadian"
                                 >
                                     <Pencil className="h-3 w-3" />
@@ -129,7 +129,7 @@ export function FloodEventPanel({
                                 <button
                                     type="button"
                                     onClick={() => remove(event)}
-                                    className="cursor-pointer rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/25"
+                                    className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
                                     title="Hapus kejadian"
                                 >
                                     <Trash2 className="h-3 w-3" />
@@ -137,7 +137,7 @@ export function FloodEventPanel({
                             </div>
                         ) : (
                             <Lock
-                                className="h-3.5 w-3.5 shrink-0 text-slate-500"
+                                className="h-3.5 w-3.5 shrink-0 text-slate-400"
                                 aria-label="Terkunci"
                             />
                         )}
